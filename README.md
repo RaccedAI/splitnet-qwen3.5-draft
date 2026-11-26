@@ -30,7 +30,7 @@ draftkit/
   report.py         reports/<run>/report.md from the raw files of a run
 infra/              vast.sh (by label only), bootstrap_teacher.sh, bootstrap_trainer.sh, sync_pull.sh, collect.sh
 tests/              sampler against Go vectors, replay against a live loop, losses, shards, rendering, projection,
-                    train and replay end to end on a tiny Qwen3.5
+                    train and replay end to end on a tiny Qwen3.5, collect.sh and vast.sh destroy on a made-up run
 runs/               gitignored: one directory per run, pulled from the machines
 reports/            committed: one report per run
 ```
@@ -39,7 +39,7 @@ reports/            committed: one report per run
 
 ```sh
 uv sync --extra prompts --extra train
-uv run pytest                      # 31 tests; test_render needs ../splitmeshai/models/Qwen3.8-Flash-Next-Q4_K_M
+uv run pytest                      # 36 tests; test_render needs ../splitmeshai/models/Qwen3.8-Flash-Next-Q4_K_M
 ```
 
 `tests/gen_vectors.sh` regenerates the sampler's vectors from splitmeshai's own `internal/sample` (it overlays a test
@@ -105,8 +105,9 @@ uv run draftkit project --replay runs/$RUN/trainer/replay --mesh runs/$RUN/mesh 
 ```
 
 G3 reads `score.json` of `replay/stock` and `replay/pilot` (a), `mesh/project.json` (b), `train/sweep.json`'s
-`gains_per_doubling` and `suggested_tokens` (c). Push the pulled `sweep.json` to the teacher's `/workspace/run/train/`,
-destroy nothing yet, and on the teacher:
+`gains_per_doubling` and `suggested_tokens` (c). Push the pulled `sweep.json` to the teacher's `/workspace/run/train/`.
+The trainer's work is done: `infra/collect.sh pull $RUN`, `infra/collect.sh verify $RUN trainer` and
+`infra/vast.sh destroy $RUN trainer` release it alone. The teacher stays, and on it:
 
 ```sh
 draftkit teacher rollout --split train --tokens 20e6 --out /workspace/run/rollouts      # stage 4, to G3's size
@@ -246,6 +247,10 @@ size, and level 3 on the real mesh.
   over. Mid-run resume needs the optimizer state in the checkpoints (6 GB each).
 - **The report has tables, no charts.** τ(γ) per arm, acceptance by position, sources, profiles, the learning curve,
   the quantisation check, level 2 against replay's prediction, the projection, and the cost.
+- **The sweep keeps one checkpoint a configuration**, its best by replay; the final run keeps all of its own. Kept
+  whole, the pilot's sweep is about 55 checkpoints of 1.5 GB: most of the trainer's 120 GB disk, and of every pull.
+- **One machine can go before the run ends.** `infra/collect.sh verify $RUN <role>` checks that instance's manifest
+  and checksums without the run's inventory, and `infra/vast.sh destroy $RUN <role>` then removes it alone.
 
 Decisions left to you are those of section 11: where the draft lives in public, your own prompts, the full size,
 the acceptance rule the mesh builds, and the vLLM fast path.

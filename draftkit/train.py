@@ -2,10 +2,13 @@
 
 All weights are trained, no adapter. The input is prompt_ids + gen_ids[:-1]; the loss is taken only at the positions
 that predict a recorded token, and the output layer is applied to those positions alone, logit_chunk at a time.
-Every checkpoint is kept (bf16 safetensors) and scored by replay on eval rollouts; best links to the highest.
+Every checkpoint is scored by replay on eval rollouts, and best links to the highest. A run keeps them all (bf16
+safetensors); a configuration of the sweep keeps its best one.
 """
 import json
 import math
+import shutil
+import tempfile
 import time
 from pathlib import Path
 
@@ -66,6 +69,13 @@ def micro_step(model, batch, w, cfg, scale):
     return total, n
 
 
+def lr_factor(s, total, warmup_share):
+    """The rate at step s of a run of total steps, as a share of lr: a linear warm-up times a cosine to zero. The
+    warm-up is a share of the run, not a number of steps: the pilot's sweep and learning curve run 20 to 170 steps
+    and the full run about 1,700, and 200 steps of warm-up would leave the short ones at a fifth of lr or less."""
+    return min(1, (s + 1) / max(1, round(warmup_share * total))) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / total)))
+
+
 def save(model, d):
     """A checkpoint as bf16 safetensors with its config: what export and replay load. Vectors (norms, the DeltaNet
     decay and dt bias) stay float32 as the base checkpoint keeps them. Tied weights (the output layer is the
@@ -78,8 +88,9 @@ def save(model, d):
     model.save_pretrained(d, state_dict=sd, safe_serialization=True)
 
 
-def train_one(cfg, rows, evals, prof, out, w, lr):
-    """One configuration, to its end. A finished one (result.json) is not trained again."""
+def train_one(cfg, rows, evals, prof, out, w, lr, best_only=False):
+    """One configuration, to its end. A finished one (result.json) is not trained again. best_only: the best checkpoint
+    so far waits outside out and moves in at the end, so the pulls bring home one checkpoint and not every one."""
     out = Path(out)
     if (out / "result.json").exists():
         return json.loads((out / "result.json").read_text())
@@ -96,11 +107,11 @@ def train_one(cfg, rows, evals, prof, out, w, lr):
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=cfg["weight_decay"], fused=dev.type == "cuda")
     per_epoch = math.ceil(sum(1 for _ in micro_batches(rows, cfg, np.random.default_rng(0))) / cfg["micro_per_step"])
     total = per_epoch * cfg["epochs"]
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / cfg["warmup"])
-                                              * 0.5 * (1 + math.cos(math.pi * min(1.0, s / total))))
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: lr_factor(s, total, cfg["warmup_share"]))
     every = max(1, per_epoch // cfg["checkpoints_per_epoch"])
     log = open(out / "metrics.jsonl", "a")
     step, scores, t0 = 0, [], time.monotonic()
+    held = tempfile.mkdtemp() if best_only else None
     for epoch in range(cfg["epochs"]):
         micro = list(micro_batches(rows, cfg, rng))
         for i in range(0, len(micro), cfg["micro_per_step"]):
@@ -119,13 +130,19 @@ def train_one(cfg, rows, evals, prof, out, w, lr):
             log.flush()
             if step % every == 0 or step == total:
                 ck = out / f"ckpt-{step:06d}"
-                save(model, ck)
+                if not best_only:
+                    save(model, ck)
                 s, parts = replay.score(model, evals, prof)
+                if best_only and all(s > x["score"] for x in scores):
+                    save(model, held)
                 scores.append({"step": step, "epoch": epoch, "ckpt": ck.name, "score": s, "parts": parts})
                 log.write(json.dumps({"checkpoint": scores[-1]}) + "\n")
                 log.flush()
                 print(f"{out.name} step {step}/{total}: loss {loss:.4f}, tau(4) {s:.3f} {parts}", flush=True)
     best = max(scores, key=lambda x: x["score"])
+    if best_only:
+        shutil.rmtree(out / best["ckpt"], ignore_errors=True)  # of an earlier try that did not finish
+        shutil.move(held, out / best["ckpt"])
     link = out / "best"
     if link.is_symlink():
         link.unlink()
@@ -151,15 +168,18 @@ def curve_size(curve, pilot_tokens, cap, gain=0.015):
 
 def sweep(cfg, rows, evals, prof, out):
     """Every loss at lr; the best of them at the sweep's rates; the best of all on fractions of the pilot data."""
-    runs = {n: train_one(cfg, rows, evals, prof, out / n, cfg["losses"][n], cfg["lr"]) for n in cfg["losses"]}
+    def one(rows, name, w, lr):  # a configuration of the sweep keeps its best checkpoint only
+        return train_one(cfg, rows, evals, prof, out / name, w, lr, best_only=True)
+
+    runs = {n: one(rows, n, cfg["losses"][n], cfg["lr"]) for n in cfg["losses"]}
     top = max(runs, key=lambda n: runs[n]["best"]["score"])
     for lr in cfg["sweep"]["lrs"]:
-        runs[f"{top}-lr{lr:g}"] = train_one(cfg, rows, evals, prof, out / f"{top}-lr{lr:g}", cfg["losses"][top], lr)
+        runs[f"{top}-lr{lr:g}"] = one(rows, f"{top}-lr{lr:g}", cfg["losses"][top], lr)
     best = max(runs, key=lambda n: runs[n]["best"]["score"])
     b = runs[best]
     curve = []
     for f in cfg["sweep"]["curve"]:
-        r = train_one(cfg, rows[:int(f * len(rows))], evals, prof, out / f"{best}-data{f:g}", b["loss"], b["lr"])
+        r = one(rows[:int(f * len(rows))], f"{best}-data{f:g}", b["loss"], b["lr"])
         curve.append({"fraction": f, "tokens": r["tokens"], "score": r["best"]["score"]})
     curve.append({"fraction": 1.0, "tokens": b["tokens"], "score": b["best"]["score"]})
     loss_name = next(n for n, w in cfg["losses"].items() if w == b["loss"])

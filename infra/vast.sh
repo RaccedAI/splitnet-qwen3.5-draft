@@ -9,7 +9,7 @@
 #   infra/vast.sh list [run]          id, label, GPU, price, status, ssh command (no run: everything on the account)
 #   infra/vast.sh hosts <run>         "role host port" per instance, for sync_pull.sh and collect.sh
 #   infra/vast.sh ssh <run> <role> [command...]
-#   infra/vast.sh destroy <run>       refuses unless infra/collect.sh verify passed since the last pull
+#   infra/vast.sh destroy <run> [role]  refuses unless infra/collect.sh verify <run> [role] passed since the last pull
 # Env: VAST_API_KEY (default: the file `vastai set api-key` writes), SSH_KEY (default ~/.ssh/id_ed25519, else
 # ~/.ssh/id_rsa; its .pub goes to each instance), TARGET_MODEL_DIR (default ../splitmeshai/models/
 # Qwen3.8-Flash-Next-Q4_K_M: the mesh's model dir, for the tokenizer and chat template), HF_TOKEN (read-only, only for
@@ -122,11 +122,16 @@ rent() {
 }
 
 destroy() {
-  local run=${1:-} id label rest rc=0 found
-  [ -n "$run" ] || die "usage: infra/vast.sh destroy <run>"
-  [ -f "runs/$run/VERIFIED" ] || die "runs/$run/VERIFIED is missing: infra/collect.sh pull $run, then verify $run, first"
+  local run=${1:-} role=${2:-} id label rest rc=0 found
+  [ -n "$run" ] || die "usage: infra/vast.sh destroy <run> [role]"
+  [ -f "runs/$run/VERIFIED" ] || { [ -n "$role" ] && [ -f "runs/$run/VERIFIED.$role" ]; } ||
+    die "runs/$run/VERIFIED${role:+.$role} missing: infra/collect.sh pull $run, then verify $run${role:+ $role}, first"
   # an unanswered API call must not read as "nothing left to destroy"
   found=$(instances "$run") || die "the vast.ai API did not answer: nothing was destroyed; run destroy again"
+  if [ -n "$role" ]; then  # that instance alone, by its whole label
+    found=$(awk -F'\t' -v l="draft-$run-$role" '$2 == l' <<< "$found")
+    [ -n "$found" ] || die "no instance draft-$run-$role"
+  fi
   while IFS=$'\t' read -r id label rest; do
     [ -n "$id" ] || continue
     if vast DELETE "/v0/instances/$id/" | jq -e .success > /dev/null; then

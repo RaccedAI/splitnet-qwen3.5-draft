@@ -2,7 +2,7 @@
 model: Qwen/Qwen3.5-0.8B
 revision: 2fc06364715b967f1860aea9cf38778875588b17
 lr: 2.0e-5
-warmup: 200               # steps
+warmup_share: 0.12        # of a run's steps (about 200 of the full run's), so the pilot's short runs reach lr too
 weight_decay: 0.01
 clip: 1.0
 seq_len: 2048             # input tokens; loss positions past it are dropped, never the prompt's start

@@ -45,15 +45,20 @@ def fake_rollouts(split, n, rng, profiles=("greedy", "mesh-default")):
     return rows
 
 
+def test_every_run_reaches_its_rate():
+    for total in (21, 168, 1662):  # the learning curve's shortest run, the pilot's, the full run's
+        assert max(train.lr_factor(s, total, 0.12) for s in range(total)) > 0.95
+
+
 def test_train_then_replay(tmp_path):
     rng = np.random.default_rng(0)
     roll = tmp_path / "rollouts"
     shards.write(shards.path(roll, "train", 0), fake_rollouts("train", 24, rng))
     shards.write(shards.path(roll, "eval", 0), fake_rollouts("eval", 6, rng))
-    cfg = {"model": tiny_model(tmp_path / "base"), "revision": None, "lr": 3e-3, "warmup": 2, "weight_decay": 0.0,
-           "clip": 1.0, "seq_len": 20, "positions_per_micro": 48, "micro_per_step": 2, "logit_chunk": 32, "epochs": 2,
-           "checkpoints_per_epoch": 2, "gradient_checkpointing": True, "replay_rollouts": 6, "loss": "mix",
-           "losses": {"mix": {"w_kl": 0.5, "w_tv": 0.5, "w_ce": 0.0}}}
+    cfg = {"model": tiny_model(tmp_path / "base"), "revision": None, "lr": 3e-3, "warmup_share": 0.25,
+           "weight_decay": 0.0, "clip": 1.0, "seq_len": 20, "positions_per_micro": 48, "micro_per_step": 2,
+           "logit_chunk": 32, "epochs": 2, "checkpoints_per_epoch": 2, "gradient_checkpointing": True,
+           "replay_rollouts": 6, "loss": "mix", "losses": {"mix": {"w_kl": 0.5, "w_tv": 0.5, "w_ce": 0.0}}}
     (tmp_path / "train.yaml").write_text(json.dumps(cfg))
     res = train.main(tmp_path / "train.yaml", tmp_path / "train/mix", roll, config_name="mix", profiles_file=PROFILES)
     out = tmp_path / "train/mix"
@@ -68,3 +73,11 @@ def test_train_then_replay(tmp_path):
     assert scores["eval"]["score"] == pytest.approx(res["best"]["score"], rel=1e-6)
     rows = list(csv.DictReader(open(tmp_path / "replay/tuned/tau.csv")))
     assert {r["rule"] for r in rows} == {"G", "A", "B", "C"} and all(float(r["tau"]) >= 1 for r in rows)
+
+    # a configuration of the sweep leaves one checkpoint, and it is the one whose score the sweep reports
+    (tmp_path / "train.yaml").write_text(json.dumps({**cfg, "sweep": {"lrs": [], "curve": []}}))
+    top = train.main(tmp_path / "train.yaml", tmp_path / "sweep", roll, sweep_name="pilot",
+                     profiles_file=PROFILES)["best"]
+    assert [p.name for p in (tmp_path / "sweep/mix").glob("ckpt-*")] == [Path(top["checkpoint"]).name]
+    kept = replay.run(str(tmp_path / "sweep" / top["checkpoint"]), roll, tmp_path / "replay/kept", ["eval"], PROFILES)
+    assert kept["eval"]["score"] == pytest.approx(top["score"], rel=1e-6)

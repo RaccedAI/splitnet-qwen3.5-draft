@@ -16,7 +16,7 @@ mkdir -p "$R/manifest" "$R/teacher" "$M"
 export PATH=$HOME/.local/bin:$PATH HF_HUB_ENABLE_HF_TRANSFER=0
 
 serve() { # the plan's server command, its log and a /metrics scrape a minute into teacher/
-  local np=${1:-32} target
+  local np=${1:-32} target pid
   pkill -f "$L/build/bin/llama-server -m|bin/vllm serve" 2> /dev/null && sleep 5 || true  # not a shell that names them
   if [ "$ROLE" = vllm ]; then
     nohup .venv/bin/vllm serve "$TARGET_VLLM_REPO" --tensor-parallel-size 2 --enable-expert-parallel \
@@ -29,11 +29,16 @@ serve() { # the plan's server command, its log and a /metrics scrape a minute in
     nohup "$L/build/bin/llama-server" -m "$target" -ngl all -sm layer -np "$np" -c $((np * 4096)) --metrics \
       --host 127.0.0.1 --port 8080 > "$R/teacher/server-np$np-$(date +%s).log" 2>&1 &
   fi
+  pid=$!
   if ! kill -0 "$(cat "$R/teacher/scrape.pid" 2> /dev/null)" 2> /dev/null; then
-    (while :; do curl -fsS 127.0.0.1:8080/metrics 2> /dev/null | sed "s/^/$(date +%s) /" >> "$R/teacher/metrics.log"; sleep 60; done) > /dev/null 2>&1 &
+    # || true: under set -e and pipefail the first scrape that fails, while the server still loads, would end the loop
+    (while :; do curl -fsS 127.0.0.1:8080/metrics 2> /dev/null | sed "s/^/$(date +%s) /" >> "$R/teacher/metrics.log" || true; sleep 60; done) > /dev/null 2>&1 &
     echo $! > "$R/teacher/scrape.pid"
   fi
-  until curl -fsS 127.0.0.1:8080/health > /dev/null 2>&1; do sleep 10; done
+  until curl -fsS 127.0.0.1:8080/health > /dev/null 2>&1; do  # a server that died, out of memory say, never answers
+    kill -0 "$pid" 2> /dev/null || { echo "the server exited before it served: see its log in $R/teacher" >&2; exit 1; }
+    sleep 10
+  done
   echo "serving on 127.0.0.1:8080 with $np slots"
 }
 

@@ -1,0 +1,44 @@
+# The prompt manifest: draftkit prompts build configs/prompts.yaml --out runs/$RUN/manifest/prompts.jsonl
+# Shares are of the train set, renormalised over the sources present (the transfer source and an empty
+# prompts/own/ drop out). Confirm each licence when pinning a new revision.
+seed: 20261124
+train: 50000              # prompts; a run's token budget cuts the list short (20M tokens is about 50k at 400 a rollout)
+eval: 600                 # prompts of the train sources that training never sees
+transfer: 200             # prompts of the transfer source, which training never sees at all
+transfer_source: cnn_dailymail
+max_prompt_tokens: 3000   # a slot has 4,096 positions: the prompt plus up to 1,024 written tokens must fit
+
+sources:
+  # 35% chat and instructions
+  - {name: ultrachat, share: 0.15, repo: HuggingFaceH4/ultrachat_200k, revision: 8049631c405ae6576f93f445c6b8166f76f5505a,
+     split: train_sft, licence: MIT, messages: messages}
+  - {name: oasst2, share: 0.10, repo: OpenAssistant/oasst2, revision: 179dd21fc55192153d94adb0e0ce8f69e222bf75,
+     split: train, licence: Apache-2.0, where: {role: prompter, parent_id: null}, user: "{text}"}
+  - {name: dolly, share: 0.10, repo: databricks/databricks-dolly-15k, revision: bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a,
+     split: train, licence: CC-BY-SA-3.0, user: ["{context}\n\n{instruction}", "{instruction}"]}
+  # 20% code
+  - {name: magicoder, share: 0.20, repo: ise-uiuc/Magicoder-OSS-Instruct-75K, revision: 5f839b1f368a76b161028bb9edff055db34022b2,
+     split: train, licence: MIT, user: "{problem}"}
+  # 15% reasoning and maths
+  - {name: gsm8k, share: 0.15, repo: openai/gsm8k, config: main, revision: 740312add88f781978c0658806c59bc2815b9866,
+     split: train, licence: MIT, user: "{question}"}
+  # 10% other languages
+  - {name: aya, share: 0.10, repo: CohereLabs/aya_dataset, revision: f9ea04583f02a8f86404ff6c58bf75fe637df8a2,
+     split: train, licence: Apache-2.0, where_not: {language: English}, user: "{inputs}"}
+  # 10% long inputs: the transfer source by default
+  - {name: cnn_dailymail, share: 0.10, repo: abisee/cnn_dailymail, config: 3.0.0, revision: 96df5e686bee6baa90b8bee7c28b81fa3fa6223d,
+     split: train, licence: Apache-2.0, user: "{instruction}\n\n{article}",
+     instructions: ["Summarise this article in a few sentences.", "What is the main point of this article, and who does it affect?",
+                    "List the people named in this article and what each of them did.", "Write a headline and a one-paragraph summary for this article."]}
+  # 10% your own prompts: JSON lines with "messages". They go to machines owned by third parties; leave the folder
+  # empty to keep them out (section 5.1 of the plan)
+  - {name: own, share: 0.10, files: prompts/own/*.jsonl, licence: yours, messages: messages}
+
+# The sampler settings a rollout is drawn with. They only decide which text gets written: the recorded log-probs are
+# always the raw ones. None uses a presence penalty, since the mesh has none. train: share of the train rollouts;
+# eval: how many of the 800 held-out prompts (eval + transfer) are written under it.
+profiles:
+  mesh-default:  {thinking: false, temperature: 1.0, top_p: 0.95, top_k: 20, train: 0.60, eval: all}
+  thinking:      {thinking: true,  temperature: 1.0, top_p: 0.95, top_k: 20, train: 0.20, eval: 300, efforts: [low, medium, xhigh]}
+  greedy:        {thinking: false, temperature: 0,   top_p: 1.0,  top_k: 20, train: 0.10, eval: all}
+  card-instruct: {thinking: false, temperature: 0.7, top_p: 0.80, top_k: 20, train: 0.10, eval: 300}

@@ -1,0 +1,12 @@
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 89f884e..00973a3 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -2129,6 +2129,7 @@ private:
+ 
+         if (incomplete) {
+             slot.has_next_token = true;
++            slot.add_token(result); // splitnet-qwen3.5-draft: record its probabilities too; only its text waits for the rest of the character
+         }
+ 
+         // if context shifting is disabled, make sure that we don't run out of context

@@ -1,0 +1,26 @@
+# The fine-tune: draftkit train configs/train.yaml (--sweep pilot | --config best | --config <loss>)
+model: Qwen/Qwen3.5-0.8B
+revision: 2fc06364715b967f1860aea9cf38778875588b17
+lr: 2.0e-5
+warmup: 200               # steps
+weight_decay: 0.01
+clip: 1.0
+seq_len: 2048             # input tokens; loss positions past it are dropped, never the prompt's start
+positions_per_micro: 4096 # loss positions per micro-batch
+micro_per_step: 8
+logit_chunk: 1024         # positions whose logits exist at once (4,096 x 248,320 in float32 is 4 GB)
+epochs: 3
+checkpoints_per_epoch: 2
+gradient_checkpointing: true
+loss: mix                 # the default of --config without a sweep
+replay_rollouts: 300      # eval rollouts replayed at every checkpoint for the primary score
+
+losses:                   # weights of KL, TVD and the cross-entropy on the teacher's top token
+  kl:     {w_kl: 1.0, w_tv: 0.0, w_ce: 0.0}
+  tv:     {w_kl: 0.0, w_tv: 1.0, w_ce: 0.0}
+  mix:    {w_kl: 0.5, w_tv: 0.5, w_ce: 0.0}
+  mix-ce: {w_kl: 0.5, w_tv: 0.5, w_ce: 0.2}
+
+sweep:                    # on the pilot data: every loss at lr, the best at these rates, then the learning curve
+  lrs: [1.0e-5, 5.0e-5]
+  curve: [0.125, 0.25, 0.5]

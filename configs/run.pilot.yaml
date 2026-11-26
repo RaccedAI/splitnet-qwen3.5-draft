@@ -1,0 +1,8 @@
+# Stage 3: the eval and transfer rollouts, then 2M pilot tokens of train. Teacher settings for draftkit teacher.
+tokens: 2.0e6         # train tokens to record; G3's learning curve sets the full run's
+k: 40                 # top log-probs recorded per written token
+n_predict: 1024       # the mesh's max_tokens
+slots: 16             # requests in flight; calibration (stage 2) replaces this with its best
+shard_size: 500       # rollouts per shard
+server: http://127.0.0.1:8080
+backend: llamacpp     # or vllm, the fast path (train shards only)

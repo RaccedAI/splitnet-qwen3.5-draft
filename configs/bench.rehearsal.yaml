@@ -1,0 +1,19 @@
+# Stage 1, the rehearsal: bench.yaml with Qwen3.5-4B as the target. No MTP arm (the 4B's GGUF has no MTP file); the
+# tuned draft at three tokens only, since the rehearsal's training is too short to move it far from stock.
+server: /workspace/llama.cpp/build/bin/llama-server
+target: /workspace/models/target/Qwen_Qwen3.5-4B-Q4_K_M.gguf
+model_dir: /workspace/models/target-dir      # the mesh's model dir: tokenizer and chat template
+server_flags: [-ngl, all, -sm, layer, -np, 1, -c, 8192, --metrics, --host, 127.0.0.1]
+port: 8090
+prompts:
+  manifest: /workspace/run/manifest/prompts.jsonl
+  split: eval
+  count: 40
+  max_tokens: 150
+  profiles: [greedy, mesh-default]
+arms:
+  - {name: none}
+  - {name: stock, draft: /workspace/models/stock/Qwen_Qwen3.5-0.8B-Q4_K_M.gguf, n_max: [1, 2, 3, 4, 8]}
+  - {name: tuned, draft: /workspace/run/export/draft-Q4_K_M.gguf, n_max: [3]}
+  - {name: tuned-q8, draft: /workspace/run/export/draft-Q8_0.gguf, n_max: [3]}
+  - {name: ngram, flags: [--spec-type, ngram-mod]}

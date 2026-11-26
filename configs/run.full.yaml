@@ -1,0 +1,8 @@
+# Stage 4: the rest of the train rollouts. 20M is the default; G3 (c) replaces it with what the learning curve says.
+tokens: 20.0e6
+k: 40
+n_predict: 1024
+slots: 16
+shard_size: 500
+server: http://127.0.0.1:8080
+backend: llamacpp

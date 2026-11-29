@@ -110,7 +110,7 @@ def summarize(rows, res):
                 out[prof]["acc_" + rule] = float(cat("acc" + rule).mean())
     return out
 
-base = replay.load_draft(*STOCK, dtype=torch.float32)
+base = replay.load_draft(*STOCK)
 sd0 = {k: v.detach().clone().float().cpu() for k, v in base.state_dict().items()}
 def load_sd(path):
     from safetensors.torch import load_file

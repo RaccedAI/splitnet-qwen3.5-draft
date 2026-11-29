@@ -1,6 +1,9 @@
+import numpy as np
+import pytest
 import torch
 
-from draftkit.losses import kd_loss
+from draftkit import sampler
+from draftkit.losses import kd_loss, served_loss
 
 
 def direct(logits, top_ids, top_logp, w_kl, w_tv):
@@ -34,6 +37,8 @@ def test_matches_a_direct_computation():
     s = torch.randn(t.shape, generator=torch.Generator().manual_seed(1)) * 3
     for w in [(1.0, 0.0), (0.0, 1.0), (0.5, 0.5)]:
         assert abs(kd_loss(s, ids, lp, *w).item() - direct(s, ids, lp, *w).item()) < 1e-6
+    each = kd_loss(s, ids, lp, mean=False)  # per position, for token selection
+    assert each.shape == (len(s),) and each.mean().item() == pytest.approx(kd_loss(s, ids, lp).item())
 
 
 def test_zero_when_equal_and_never_above_the_full_vocabulary():
@@ -52,3 +57,28 @@ def test_finite_gradients_in_bf16():
     s = (t * 0 - 30).bfloat16().requires_grad_()  # far from the teacher: the clamps are hit
     kd_loss(s, ids, lp, 0.5, 0.5, 0.2).backward()
     assert torch.isfinite(s.grad.float()).all()
+
+
+def test_served_loss_is_taken_on_what_the_sampler_draws_from():
+    """Row by row against sampler.dist, the port of the mesh's Pick: a sampled profile, the card's, and greedy."""
+    t, ids, lp = teacher(n=24)
+    s = (t + torch.randn(t.shape, generator=torch.Generator().manual_seed(1))).requires_grad_()
+    temp, top_p = torch.tensor([1.0, 0.7, 0.0]).repeat(8), torch.tensor([0.95, 0.8, 1.0]).repeat(8)
+    top_k = torch.full((24,), 20.0)
+    kl, tv = [], []
+    for z, i, l, T, P in zip(s.detach().double(), ids, lp, temp.tolist(), top_p.tolist()):
+        p = sampler.dist(l[None].numpy(), 20, T, P)[0]  # the target as Pick draws from it
+        v, j = z.topk(20)
+        q = dict(zip(j.tolist(), sampler.dist(v[None].numpy(), 20, T or 1.0, P)[0]))  # greedy: the student at 1
+        lq = torch.log_softmax(z / (T or 1.0), -1)[i[:20]].tolist()
+        kl.append(sum(a * (np.log(a) - b) for a, b in zip(p, lq) if a > 0))
+        tv.append(1 - sum(min(a, q.get(x, 0.0)) for a, x in zip(p, i[:20].tolist())))
+    assert served_loss(s, ids, lp, temp, top_p, top_k, 0.0).item() == pytest.approx(np.mean(kl), abs=1e-5)
+    assert served_loss(s, ids, lp, temp, top_p, top_k, 50.0).item() == pytest.approx(np.mean(tv), abs=1e-5)  # TVD alone
+    assert 0.05 < np.mean(tv) < 0.95
+    assert sum(x == 0 for x in sampler.dist(lp.numpy(), 20, 0.7, 0.8)[0]) > 0  # top_p does cut in these rows
+    served_loss(s, ids, lp, temp, top_p, top_k, 3.0).backward()
+    assert torch.isfinite(s.grad).all() and s.grad.abs().sum() > 0
+    far = (t * 0 - 30).bfloat16().requires_grad_()  # every logit tied and none of the teacher's candidates drawn
+    served_loss(far, ids, lp, temp, top_p, top_k, 3.0).backward()
+    assert torch.isfinite(far.grad.float()).all()

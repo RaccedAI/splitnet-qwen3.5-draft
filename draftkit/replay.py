@@ -91,17 +91,20 @@ def device():
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
-def load_draft(path, revision=None, dtype=None, dev=None):
-    """The text model of a Qwen3.5 checkpoint (a repo id or a directory), without its vision tower."""
+def load_draft(path, revision=None, dev=None):
+    """The text model of a Qwen3.5 checkpoint (a repo id or a directory), without its vision tower. In float32 on
+    every device: the stock weights sit on the bf16 grid and a fine-tune moves most of them by about one step of it,
+    so a tuned checkpoint loaded as bf16 is partly the stock draft again. It also makes a replay score what training
+    scored."""
     import torch
     from transformers import AutoModelForCausalLM
-    dev = dev or device()
-    dtype = dtype or (torch.bfloat16 if dev == "cuda" else torch.float32)
-    return AutoModelForCausalLM.from_pretrained(path, revision=revision, dtype=dtype).to(dev)
+    return AutoModelForCausalLM.from_pretrained(path, revision=revision, dtype=torch.float32).to(dev or device())
 
 
-def draft_topk(model, rollouts, k, max_tokens=16384, chunk=512):
-    """The draft's top k (ids and logits, TopK order) at every generated position of each rollout: [T, k] each."""
+def draft_topk(model, rollouts, k, max_tokens=16384, chunk=512, each=None):
+    """The draft's top k (ids and logits, TopK order) at every generated position of each rollout: [T, k] each.
+    each(i, c, logits, top_ids, top_logp) is called with every chunk of logits as it exists: rollout i from its
+    position c on, next to the target's recorded top K there (for a loss on held-out text)."""
     import torch
     dev = next(model.parameters()).device
     was = model.training
@@ -133,6 +136,9 @@ def draft_topk(model, rollouts, k, max_tokens=16384, chunk=512):
                 ids, vals = [], []
                 for c in range(0, t, chunk):
                     lg = h[b, p - 1 + c:p - 1 + min(t, c + chunk)].float() @ W.T
+                    if each:
+                        each(i, c, lg, torch.tensor(rollouts[i]["top_ids"][c:c + chunk], dtype=torch.long, device=dev),
+                             torch.tensor(rollouts[i]["top_logp"][c:c + chunk], device=dev))
                     v, j = lg.topk(k + 8, dim=-1)  # a margin, so ties at the k-th place go to the lower id
                     ids.append(j.cpu().numpy())
                     vals.append(v.cpu().numpy())
@@ -142,21 +148,22 @@ def draft_topk(model, rollouts, k, max_tokens=16384, chunk=512):
     return out
 
 
-def score_parts(groups, gamma=4):
-    """The primary score: tau(gamma) on eval, averaged over rule G on greedy and rule A on mesh-default."""
+def score_parts(groups, gamma=4, rule="A"):
+    """The primary score: tau(gamma) on eval, averaged over rule G on greedy and rule A on mesh-default. With rule
+    "C" (or "B") mesh-default is read under that rule: what the same draft is worth to a mesh that builds it."""
     parts = {}
-    for (profile, rule), key in (("greedy", "G"), "greedy/G"), (("mesh-default", "A"), "mesh-default/A"):
-        g = groups.get((profile, rule))
+    for (profile, r), key in (("greedy", "G"), "greedy/G"), (("mesh-default", rule), f"mesh-default/{rule}"):
+        g = groups.get((profile, r))
         if g:
             n, P = g
             parts[key] = float(n.sum() / P[:, gamma - 1].sum())
     return (sum(parts.values()) / len(parts) if parts else 0.0), parts
 
 
-def acceptances(model, rollouts, prof):
-    """Per rollout and rule: the acceptance of every generated position."""
+def acceptances(model, rollouts, prof, each=None):
+    """Per rollout and rule: the acceptance of every generated position. each: see draft_topk."""
     k = max(p["top_k"] for p in prof.values())
-    q = draft_topk(model, rollouts, k)
+    q = draft_topk(model, rollouts, k, each=each)
     out = []
     for r, (qid, qlg) in zip(rollouts, q):
         if len(r["gen_ids"]) < 2:  # no decode pass to draft for
@@ -193,12 +200,6 @@ def grouped(rollouts, d, keys):
             by.setdefault(tuple(rollouts[i][k] for k in keys) + (rule,), []).append(row)
         out.update({key: (tok[rows], P[rows], GE[rows]) for key, rows in by.items()})
     return out
-
-
-def score(model, rollouts, prof, gamma=4):
-    """The primary score on a set of eval rollouts, for checkpoint selection."""
-    acc = acceptances(model, rollouts, prof)
-    return score_parts({k: v[:2] for k, v in grouped(rollouts, dp(acc, gamma), ["profile"]).items()}, gamma)
 
 
 def boot(tok, P, reps=1000, seed=0):

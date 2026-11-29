@@ -1,26 +1,38 @@
 # The fine-tune: draftkit train configs/train.yaml (--sweep pilot | --config best | --config <loss>)
+# The rates, the step and the warm-up follow run flash-1 (reports/flash-1/training-review.md, sections 3.3 to 3.7).
+# The embedding table, tied to the output layer, is frozen; the sweep trains it once to show what that costs.
 model: Qwen/Qwen3.5-0.8B
 revision: 2fc06364715b967f1860aea9cf38778875588b17
-lr: 2.0e-5
-warmup_share: 0.12        # of a run's steps (about 200 of the full run's), so the pilot's short runs reach lr too
+lr: 4.0e-6                # flash-1's best was 1e-5 at eight micro-batches a step, the lowest it tried: 3.5e-6 at one
+warmup_steps: 100         # steps, not a share of the run (an eighth of it at most)
 weight_decay: 0.01
 clip: 1.0
 seq_len: 2048             # input tokens; loss positions past it are dropped, never the prompt's start
 positions_per_micro: 4096 # loss positions per micro-batch
-micro_per_step: 8
+micro_per_step: 1         # about 4,500 loss positions and 8 rollouts a step: 480 steps for an epoch of 2M tokens
 logit_chunk: 1024         # positions whose logits exist at once (4,096 x 248,320 in float32 is 4 GB)
-epochs: 3
-checkpoints_per_epoch: 2
+epochs: 2                 # flash-1's third pass over its data only memorised it
+checkpoints_per_epoch: 5
 gradient_checkpointing: true
 loss: mix                 # the default of --config without a sweep
-replay_rollouts: 300      # eval rollouts replayed at every checkpoint for the primary score
+replay_rollouts: 800      # eval rollouts replayed at every checkpoint, half greedy and half mesh-default: a gain over
+                          # stock to +-0.1%. The other 398 of those profiles select nothing and check the chosen one
 
 losses:                   # weights of KL, TVD and the cross-entropy on the teacher's top token
   kl:     {w_kl: 1.0, w_tv: 0.0, w_ce: 0.0}
   tv:     {w_kl: 0.0, w_tv: 1.0, w_ce: 0.0}
   mix:    {w_kl: 0.5, w_tv: 0.5, w_ce: 0.0}
   mix-ce: {w_kl: 0.5, w_tv: 0.5, w_ce: 0.2}
+  # on the distribution the mesh draws from (each rollout's top-k, temperature and top-p), for rules B and C:
+  kl-served: {eta: 0.0}   # KL to it
+  lk-served: {eta: 3.0}   # KL giving way to TVD as acceptance rises
 
-sweep:                    # on the pilot data: every loss at lr, the best at these rates, then the learning curve
-  lrs: [1.0e-5, 5.0e-5]
-  curve: [0.125, 0.25, 0.5]
+sweep:                    # on the pilot data: these losses at lr, the best at these rates, then the learning curve
+  losses: [mix]           # flash-1's four were two: kl, mix and mix-ce moved the weights one way, tv ended level
+  lrs: [2.0e-6, 8.0e-6, 1.6e-5]
+  embeddings: true        # the best once more with the embedding table trained
+  seeds: [1]              # the best two once more from another order of the data: the noise between runs
+  served: [kl-served, lk-served]  # these losses at the best rate, each kept by its score under rule C
+  select: 0.4             # the best once more on the 40% of positions where its checkpoint gained most on the draft
+                          # in training (AdaSPEC, arXiv 2510.19779): the lever for rules G and A
+  curve: [0.125, 0.25, 0.5]   # each for as many steps as the full data's run, so the curve measures data

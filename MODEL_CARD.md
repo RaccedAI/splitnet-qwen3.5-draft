@@ -18,7 +18,7 @@ Filled in at release from `reports/<run>/report.md`. Read the target's licence b
 | `draft-bf16.gguf` | TODO |
 | `draft-Q8_0.gguf` | TODO |
 | `draft-Q4_K_M.gguf` | TODO |
-| `model.safetensors` (bf16, with `config.json`) | TODO |
+| `model.safetensors` (float32, with `config.json`) | TODO |
 
 A model dir for the mesh is `draft-Q4_K_M.gguf` next to `config.json` and the target's tokenizer and template files
 (`export/mesh-model/`).

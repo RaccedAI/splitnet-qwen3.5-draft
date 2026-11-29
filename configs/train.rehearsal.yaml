@@ -1,10 +1,10 @@
 # Stage 1, the rehearsal: train.yaml at the rehearsal's size. One checkpoint per configuration and a sweep of three
-# (one loss, one other rate, one point of the curve), so the pull stays near 8 GB: the full sweep on the rehearsal's
-# 500 rollouts would keep nine checkpoints of 1.5 GB. A fifth of each run's steps is warm-up: two of ten.
+# (one loss, one other rate, one point of the curve), so the pull stays near 12 GB: the full sweep on the rehearsal's
+# 500 rollouts would keep nine checkpoints of 3 GB. Its runs of ten steps warm up for one.
 model: Qwen/Qwen3.5-0.8B
 revision: 2fc06364715b967f1860aea9cf38778875588b17
 lr: 2.0e-5
-warmup_share: 0.2         # of a run's steps
+warmup_steps: 100         # an eighth of a run at most: one step here
 weight_decay: 0.01
 clip: 1.0
 seq_len: 2048             # input tokens; loss positions past it are dropped, never the prompt's start

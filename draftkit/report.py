@@ -89,11 +89,17 @@ def main(run_dir, out=None):
 
     for p in sorted(run.glob("*/train/sweep.json")):
         s = json.loads(p.read_text())
+        more = [k for k in ("score_c", "kl", "tv", "agree", "fixed", "broken") if k in s["curve"][-1]]  # not flash-1's
+        nums = lambda r: [round(r[k], 4) for k in ["score"] + more if k in r]
         md += ["## Sweep and learning curve", "", f"Best: {s['best']}", ""]
-        md += table(["run", "loss", "lr", "primary score"], [[n, json.dumps(r["loss"]), r["lr"], round(r["score"], 4)]
-                                                             for n, r in s["runs"].items()])
-        md += table(["share of pilot", "tokens", "primary score"], [[c["fraction"], c["tokens"], round(c["score"], 4)]
-                                                                    for c in s["curve"]])
+        if "stock" in s:  # held-out KL, TVD and top-token agreement on the selection rollouts, then against stock
+            md += ["Stock on the same rollouts: " + ", ".join(f"{k} {v:.4f}" for k, v in s["stock"].items()
+                                                              if k != "parts") + ".", ""]
+        md += table(["run", "loss", "lr", "primary score"] + more,
+                    [[n, json.dumps(r["loss"]), r["lr"]] + nums(r)
+                     for n, r in {**s["runs"], **s.get("extra", {})}.items()])
+        md += table(["share of pilot", "tokens", "primary score"] + more,
+                    [[c["fraction"], c["tokens"]] + nums(c) for c in s["curve"]])
         md += [f"Gain per doubling: {[round(g, 4) for g in s['gains_per_doubling']]}; suggested full size: "
                f"{s['suggested_tokens']:.0f} tokens.", ""]
 

@@ -17,7 +17,8 @@ configs/            prompts.yaml (sources, splits, profiles), run.pilot/full.yam
 draftkit/
   sampler.py        port of internal/sample: PCG, TopK, Pick; dist() for replay; rule C's coupled draw
   replay.py         level 1: acceptance per position under rules G, A, B, C, and passes from them, exact
-  losses.py         KL + TVD on the teacher's top 40 plus a tail bucket (section 4.3, as printed)
+  losses.py         KL + TVD on the teacher's top 40 plus a tail bucket (section 4.3, as printed); served_loss, the
+                    same on what the mesh's sampler draws from, for rules B and C
   shards.py         the Parquet schema of section 4.2, atomic writes, readers
   prompts.py        the prompt manifest: pinned sources, splits, profiles, seeds; its sha256 names the run
   render.py         messages to ids with the target's chat template and tokenizer (the mesh's model dir)
@@ -42,7 +43,7 @@ reports/            committed: one report per run
 
 ```sh
 uv sync --extra prompts --extra train
-uv run pytest                      # 38 tests; test_render needs ../splitmeshai/models/Qwen3.8-Flash-Next-Q4_K_M
+uv run pytest                      # 40 tests; test_render needs ../splitmeshai/models/Qwen3.8-Flash-Next-Q4_K_M
 ```
 
 `tests/gen_vectors.sh` regenerates the sampler's vectors from splitmeshai's own `internal/sample` (it overlays a test
@@ -66,8 +67,9 @@ Your own prompts go in `prompts/own/*.jsonl` (one `{"messages": [...]}` per line
 Qwen3.5-4B as the target. `infra/rehearse.sh` then runs stages 2 to 6 on it at 1% (`--tokens 2e4`,
 `configs/train.rehearsal.yaml`, `configs/bench.rehearsal.yaml`), and stages 7 and 8 below finish it. G1 wants the
 server's accepted share within 5 points of replay's prediction for the same requests: the report's level 2 table sets
-them side by side. The rehearsal pulls about 8 GB; the full run pulls 20 to 30 GB, so the trusted machine needs that
-much free disk.
+them side by side. The rehearsal pulled about 8 GB when checkpoints were bf16. They are float32 now, 3 GB each (a
+sweep keeps 13, the final run its own 10), so the full run pulls about 80 GB and the trusted machine needs that much
+free disk.
 
 **Stages 2 to 6.** From the trusted machine:
 
@@ -333,11 +335,11 @@ Found, for the stages ahead:
 - **meshtrace** takes one `--server` per bridge, each started with its own `-pass k`, since a bridge's pass size is
   set when it starts.
 - **Training resumes by configuration**, not mid-run: a finished configuration is skipped, an unfinished one starts
-  over. Mid-run resume needs the optimizer state in the checkpoints (6 GB each).
+  over. Mid-run resume needs the optimizer state in the checkpoints (4 GB each).
 - **The report has tables, no charts.** τ(γ) per arm, acceptance by position, sources, profiles, the learning curve,
   the quantisation check, level 2 against replay's prediction, the projection, and the cost.
 - **The sweep keeps one checkpoint a configuration**, its best by replay; the final run keeps all of its own. Kept
-  whole, the pilot's sweep is about 55 checkpoints of 1.5 GB: most of the trainer's 120 GB disk, and of every pull.
+  whole, a sweep is about 130 checkpoints of 3 GB: more than the trainer's 120 GB disk, and than any pull.
 - **One machine can go before the run ends.** `infra/collect.sh verify $RUN <role>` checks that instance's manifest
   and checksums without the run's inventory, and `infra/vast.sh destroy $RUN <role>` then removes it alone.
 

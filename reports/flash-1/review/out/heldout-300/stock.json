@@ -1,0 +1,80 @@
+{
+ "spec": "stock",
+ "summary": {
+  "all": {
+   "positions": 162116,
+   "kl": 0.8365811109542847,
+   "tv": 0.3090879023075104,
+   "agree_top1": 0.7186459302902222,
+   "hit_written": 0.7065496444702148,
+   "teacher_top1_in_top2": 0.8165881220854203,
+   "teacher_top1_in_top3": 0.8568185743541662,
+   "teacher_top1_in_top4": 0.8807458856621185,
+   "written_in_top2": 0.8038256557033235,
+   "written_in_top3": 0.8439142342520171,
+   "written_in_top4": 0.8675516296972539,
+   "mean_q_on_teacher_top1": 0.6287481188774109,
+   "mean_qmax": 0.7132627964019775
+  },
+  "greedy": {
+   "positions": 40482,
+   "kl": 0.729515016078949,
+   "tv": 0.2849975824356079,
+   "agree_top1": 0.7495182752609253,
+   "hit_written": 0.7495182752609253,
+   "teacher_top1_in_top2": 0.8421767699224346,
+   "teacher_top1_in_top3": 0.8790326564893038,
+   "teacher_top1_in_top4": 0.9008695222568055,
+   "written_in_top2": 0.8421767699224346,
+   "written_in_top3": 0.8790326564893038,
+   "written_in_top4": 0.9008695222568055,
+   "mean_q_on_teacher_top1": 0.6618213653564453,
+   "mean_qmax": 0.7347665429115295
+  },
+  "mesh-default": {
+   "positions": 37541,
+   "kl": 0.8287562131881714,
+   "tv": 0.3091239631175995,
+   "agree_top1": 0.7209717631340027,
+   "hit_written": 0.7037106156349182,
+   "teacher_top1_in_top2": 0.81990357209451,
+   "teacher_top1_in_top3": 0.8575690578301057,
+   "teacher_top1_in_top4": 0.8796249433952212,
+   "written_in_top2": 0.8017101302575851,
+   "written_in_top3": 0.8408406808555979,
+   "written_in_top4": 0.8628699288777603,
+   "mean_q_on_teacher_top1": 0.6291785836219788,
+   "mean_qmax": 0.7105740308761597
+  },
+  "thinking": {
+   "positions": 52115,
+   "kl": 0.9755146503448486,
+   "tv": 0.33948463201522827,
+   "agree_top1": 0.679305374622345,
+   "hit_written": 0.6560299396514893,
+   "teacher_top1_in_top2": 0.7841120598676005,
+   "teacher_top1_in_top3": 0.8304902619207521,
+   "teacher_top1_in_top4": 0.8579871438165595,
+   "written_in_top2": 0.7597812529981771,
+   "written_in_top3": 0.8049122133742684,
+   "written_in_top4": 0.8316607502638396,
+   "mean_q_on_teacher_top1": 0.588866114616394,
+   "mean_qmax": 0.6893762350082397
+  },
+  "card-instruct": {
+   "positions": 31978,
+   "kl": 0.7548837065696716,
+   "tv": 0.29000431299209595,
+   "agree_top1": 0.740946888923645,
+   "hit_written": 0.7378197312355042,
+   "teacher_top1_in_top2": 0.8332290950028144,
+   "teacher_top1_in_top3": 0.8707236224904622,
+   "teacher_top1_in_top4": 0.8936769028707237,
+   "written_in_top2": 0.8295390581024454,
+   "written_in_top3": 0.8666270561010695,
+   "written_in_top4": 0.8893614359872413,
+   "mean_q_on_teacher_top1": 0.6513705849647522,
+   "mean_qmax": 0.728125274181366
+  }
+ }
+}

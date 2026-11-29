@@ -62,17 +62,18 @@ else
     cmake -S "$L" -B "$L/build" -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=native -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release
     cmake --build "$L/build" -j "$(nproc)" --target llama-server llama-quantize llama-perplexity
   fi
+  # The GGUFs by infra/fetch.sh, not hf download: that one hung on flash-1's teacher (fetch.sh's header has why)
   if [ "$ROLE" = rehearsal ]; then
     # shellcheck disable=SC2086
-    hf "$REHEARSAL_GGUF_REPO" $REHEARSAL_GGUF_FILES --revision "$REHEARSAL_GGUF_REV" --local-dir "$M/target"
+    bash infra/fetch.sh "$REHEARSAL_GGUF_REPO" "$REHEARSAL_GGUF_REV" "$M/target" $REHEARSAL_GGUF_FILES
     hf "$REHEARSAL_REPO" tokenizer.json tokenizer_config.json chat_template.jinja config.json --revision "$REHEARSAL_REV" \
       --local-dir "$M/target-dir"
   else
     # shellcheck disable=SC2086
-    hf "$TARGET_GGUF_REPO" $TARGET_GGUF_FILES --revision "$TARGET_GGUF_REV" --local-dir "$M/target"
+    bash infra/fetch.sh "$TARGET_GGUF_REPO" "$TARGET_GGUF_REV" "$M/target" $TARGET_GGUF_FILES
   fi
   # shellcheck disable=SC2086
-  hf "$DRAFT_GGUF_REPO" $DRAFT_GGUF_FILES --revision "$DRAFT_GGUF_REV" --local-dir "$M/stock"
+  bash infra/fetch.sh "$DRAFT_GGUF_REPO" "$DRAFT_GGUF_REV" "$M/stock" $DRAFT_GGUF_FILES
   (cd "$M" && find target stock target-dir -type f ! -path '*/.cache/*' -print0 | sort -z | xargs -0 sha256sum) > "$R/manifest/models-$ROLE.sha256"
   "$L/build/bin/llama-server" --help > "$R/manifest/llama-server-help.txt" 2>&1 || true
   git -C "$L" diff > "$R/manifest/llama-cpp.diff"  # what was built beyond the tag

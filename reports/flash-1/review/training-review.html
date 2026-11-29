@@ -1,0 +1,766 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Flash-1 Training Review</title>
+<style>
+/* Layout: one reading column on the tokens of the plan page (the mesh's own web UI: white ground, hairlines, system
+   sans). Each finding is a claim, its figure and the change it asks for; figures run the full column, prose stays
+   near 68 characters. */
+:root {
+  --bg: #fff; --fg: #111; --muted: #666; --line: #ddd; --box: #f5f5f7;
+  --accent: #2563eb; --link: #2563eb;
+  --s1: #2a78d6; --s1-soft: #e3eefb; --s1-mid: #9ec5f4; --s1-deep: #104281;
+  --s2: #eb6834; --s3: #1baf7a; --neg: #e34948; --ctx: #8a8a8f; --ctx-soft: #d9d9de;
+  --grid: #e6e6ea; --axis: #c4c4c9;
+  --warn-bg: #fff4e5; --warn-line: #f0c98a; --warn-fg: #7a4300;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111; --fg: #eee; --muted: #999; --line: #333; --box: #1c1c1e;
+    --accent: #2563eb; --link: #7aa7ff;
+    --s1: #3987e5; --s1-soft: #16263d; --s1-mid: #1f5aa6; --s1-deep: #9ec5f4;
+    --s2: #d95926; --s3: #199e70; --neg: #e66767; --ctx: #77777c; --ctx-soft: #3a3a3e;
+    --grid: #262628; --axis: #3d3d40;
+    --warn-bg: #2b2111; --warn-line: #5c4420; --warn-fg: #f3c57a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111; --fg: #eee; --muted: #999; --line: #333; --box: #1c1c1e;
+  --accent: #2563eb; --link: #7aa7ff;
+  --s1: #3987e5; --s1-soft: #16263d; --s1-mid: #1f5aa6; --s1-deep: #9ec5f4;
+  --s2: #d95926; --s3: #199e70; --neg: #e66767; --ctx: #77777c; --ctx-soft: #3a3a3e;
+  --grid: #262628; --axis: #3d3d40;
+  --warn-bg: #2b2111; --warn-line: #5c4420; --warn-fg: #f3c57a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--font) }
+.wrap { max-width: 1060px; margin-inline: auto; padding-block: 28px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 40px }
+.wrap > * { min-width: 0 }
+a { color: var(--link) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px }
+code { font-family: var(--mono); font-size: .92em }
+p { margin: 0 }
+.stack { display: grid; gap: 14px }
+.stack > * { min-width: 0 }
+.prose { max-width: 68ch }
+.muted { color: var(--muted) }
+.small { font-size: 13px; line-height: 1.5 }
+
+.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+h1 { font-size: clamp(26px, 4.2vw, 34px); line-height: 1.15; font-weight: 650; margin: 0; text-wrap: balance; letter-spacing: -.01em }
+h2 { font-size: 21px; line-height: 1.25; font-weight: 650; margin: 0; text-wrap: balance }
+h3 { font-size: 16px; line-height: 1.3; font-weight: 650; margin: 0; text-wrap: balance }
+h4 { font-size: 13px; line-height: 1.3; font-weight: 600; margin: 0; color: var(--muted) }
+.lede { font-size: 17px; line-height: 1.5; max-width: 64ch }
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line) }
+.facts > div { padding: 12px 16px 12px 0; display: grid; gap: 2px; align-content: start }
+.facts dt { font-size: 12px; color: var(--muted) }
+.facts dd { margin: 0; font-weight: 650; font-size: 22px; line-height: 1.2 }
+.facts small { color: var(--muted); font-size: 12.5px; line-height: 1.4 }
+nav.toc { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px }
+nav.toc a { color: var(--muted); text-decoration: none; padding: 2px 0; border-bottom: 1px solid var(--line) }
+nav.toc a:hover { color: var(--fg); border-color: var(--fg) }
+
+section { display: grid; gap: 18px; padding-top: 30px; border-top: 1px solid var(--line) }
+section > * { min-width: 0 }
+.issue { display: grid; gap: 16px; padding-top: 22px; border-top: 2px solid var(--fg) }
+.issue > * { min-width: 0 }
+.kicker { font: 600 12px var(--mono); color: var(--muted) }
+.change { border-left: 2px solid var(--s1); padding: 2px 0 2px 14px; display: grid; gap: 6px; max-width: 76ch }
+.change b:first-child { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600 }
+.change ul { margin: 0; padding-left: 18px; display: grid; gap: 5px }
+ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; max-width: 76ch }
+
+.note { border: 1px solid var(--line); border-radius: 10px; background: var(--box); padding: 12px 14px; display: grid; gap: 4px; max-width: 80ch }
+.note.warn { background: var(--warn-bg); border-color: var(--warn-line) }
+.note.warn b:first-child { color: var(--warn-fg) }
+
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.45 }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line) }
+th { font-weight: 600; font-size: 12px; color: var(--muted) }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+td.nw { white-space: nowrap }
+.w-wide { min-width: 760px }
+.w-mid { min-width: 560px }
+.cellbar { display: inline-block; height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); vertical-align: middle; margin-right: 8px }
+.cellbar.c { background: var(--ctx) }
+
+figure { margin: 0; display: grid; gap: 10px }
+figure > * { min-width: 0 }
+figcaption { color: var(--muted); font-size: 13px; line-height: 1.5; max-width: 80ch }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px 36px }
+.two > * { min-width: 0; display: grid; gap: 8px; align-content: start }
+.chart svg { display: block; max-width: 100% }
+.chart text { font-family: var(--font); font-size: 11.5px; fill: var(--muted); font-variant-numeric: tabular-nums }
+.chart .lbl { fill: var(--fg) }
+.chart .lbl-b { fill: var(--fg); font-weight: 600 }
+.chart .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round }
+.gridl { stroke: var(--grid); stroke-width: 1 }
+.axisl { stroke: var(--axis); stroke-width: 1 }
+.refl { stroke: var(--fg); stroke-width: 1.25 }
+.whisk { stroke: var(--fg); stroke-width: 1.25 }
+.hit { fill: transparent }
+.mark { transition: opacity .12s }
+.mark:hover, .mark:focus { opacity: .78; outline: none }
+.cross { stroke: var(--fg); stroke-width: 1; opacity: .5 }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted) }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--s1) }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--s1); border-radius: 0; background: none }
+details { font-size: 13px }
+details summary { cursor: pointer; color: var(--muted); width: fit-content }
+details[open] summary { margin-bottom: 8px }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--fg); color: var(--bg); font-size: 12px; line-height: 1.4;
+  padding: 7px 9px; border-radius: 7px; max-width: 270px; display: grid; gap: 2px; box-shadow: 0 2px 10px rgba(0,0,0,.18) }
+#tip b { font-weight: 650 }
+#tip .row { display: flex; gap: 7px; align-items: baseline }
+#tip .row i { flex: none; width: 12px; height: 0; border-top: 2px solid var(--bg); transform: translateY(-3px) }
+#tip .v { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap }
+#tip .l { opacity: .78 }
+footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 8px }
+@media (prefers-reduced-motion: reduce) { .mark { transition: none } }
+</style>
+
+<div class="wrap">
+
+<header class="stack">
+  <p class="eyebrow">splitnet-qwen3.5-draft · run flash-1 · training review · 2026-11-27</p>
+  <h1>Why the fine-tune moved 1.4% when the gate wants 10%</h1>
+  <p class="lede">The fine-tune did what its loss asked: on unseen text the tuned 0.8B is 9% closer to Flash-Next in KL. The gate reads something else, the run was a few hundred times smaller than recipes that work, and its step size was at the edge. All three can change before the next pilot.</p>
+  <dl class="facts">
+    <div><dt>On the gate's score, eval</dt><dd>+1.4%</dd><small>G3 (a) wants +10%. Transfer got +0.4% against +5%.</small></div>
+    <div><dt>Of the distance to a perfect draft</dt><dd>2 to 3%</dd><small>closed on ordinary text under rules G and A; 13% on thinking text.</small></div>
+    <div><dt>Against the published recipe for this draft</dt><dd>1/480 of the data</dd><small>2.1M tokens and 180 steps, against 1.02B and about 25,000.</small></div>
+    <div><dt>Best learning rate</dt><dd>the lowest tried</dd><small>1e-5. The 5e-5 run ended 1.7% below the stock draft.</small></div>
+  </dl>
+  <div class="note warn">
+    <b>Act on this first: the SSD holding <code>runs/flash-1</code> stopped answering at 18:50:45</b>
+    <span>The USB bus stalled while this review was reading a checkpoint. The volume still shows as mounted but returns input/output errors. Nothing was written to it. <a href="#unfinished">What happened and what to do</a>.</span>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#ceiling">The ceiling</a>
+    <a href="#where">Where the gain is</a>
+    <a href="#issues">Three issues that decide the next pilot</a>
+    <a href="#cheaper">Five cheaper findings</a>
+    <a href="#next">A next pilot</a>
+    <a href="#unfinished">Unfinished, and the drive</a>
+  </nav>
+</header>
+
+<section id="ceiling">
+  <h2>The room is there, and the fine-tune used very little of it</h2>
+  <p class="prose">Rules G and A accept a proposal when the draft's top token is the token the target wrote. The best any draft can do is propose the target's own top token every time, and the recordings hold that token at every position. So the ceiling can be replayed like any other draft.</p>
+  <figure>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--s1-mid)"></i>stock 0.8B</span>
+      <span><i style="background:var(--s1)"></i>added by the fine-tune</span>
+      <span><i style="background:var(--s1-soft)"></i>left to the ceiling</span>
+    </div>
+    <div class="chart" id="c-ceil"></div>
+    <figcaption>Tokens per pass with four proposals, eval prompts. One means no draft; five means every proposal accepted. The ceiling is a draft that always proposes the target's top token: below five on sampled text because the target does not always write its top token.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll" id="t-ceil"></div></details>
+  </figure>
+  <p class="prose">The target is sure of itself: its top probability has a median of 0.99 and is above 0.9 at two positions in three. The stock draft's top token is right 73% of the time on greedy text. A quarter of its misses fall where the target is more than 90% sure.</p>
+</section>
+
+<section id="where">
+  <h2>The gain is in the rules and the text the primary score leaves out</h2>
+  <p class="prose">The primary score averages rule G on greedy text and rule A on the default sampler. The same checkpoint gains about three times as much under the rules that read the draft's whole distribution, and most on thinking text.</p>
+  <figure>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--s1)"></i>rules G and A: read the draft's top token</span>
+      <span><i style="background:var(--s2)"></i>rules B and C: read its distribution</span>
+      <span><i class="ln" style="border-color:var(--fg)"></i>the gate</span>
+    </div>
+    <div class="two">
+      <div><h4>Eval prompts (gate: +10%)</h4><div class="chart" id="c-gain-eval"></div></div>
+      <div><h4>Transfer prompts (gate: +5%)</h4><div class="chart" id="c-gain-transfer"></div></div>
+    </div>
+    <figcaption>Tokens per pass with four proposals, tuned over stock. Whiskers are 95% intervals from resampling rollouts, both drafts on the same ones. In absolute terms rule A still leads C on the default sampler after tuning (2.665 against 2.645); C leads on thinking text (2.631 against 2.588).</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll" id="t-gain"></div></details>
+  </figure>
+</section>
+
+<section id="issues">
+  <h2>Three issues that decide the next pilot</h2>
+
+  <div class="issue">
+    <span class="kicker">ISSUE 1 · THE OBJECTIVE</span>
+    <h3>The gate scores the draft's top token; the loss trains its whole distribution</h3>
+    <p class="prose">On text the sweep never selected on, the fine-tune lowered total variation three to four times as fast as KL and barely moved the top token, except on thinking text. That is sharpening: more mass on the first choice the draft already had.</p>
+    <figure>
+      <div class="scroll"><table class="w-mid" id="t-heldout"></table></div>
+      <figcaption>300 eval rollouts that selected no checkpoint, 75 per profile, 162,116 positions. KL and total variation are the loss's own terms (the target's top 40 and a tail bucket).</figcaption>
+    </figure>
+    <figure>
+      <div class="legend" aria-hidden="true">
+        <span><i class="ln" style="border-color:var(--ctx)"></i>stock</span>
+        <span><i class="ln"></i>tuned</span>
+        <span><i class="ln" style="border-color:var(--axis); border-top-width:1px"></i>says what it does</span>
+      </div>
+      <div class="chart" id="c-calib"></div>
+      <figcaption>The draft's own top probability against how often that token was the one written. The stock draft is right as often as it says (average gap 0.7 points). The tuned one says 81% and is right 75% of the time (average gap 2.6).</figcaption>
+      <details><summary>Show the numbers</summary><div class="scroll" id="t-calib"></div></details>
+    </figure>
+    <p class="prose">Published results agree. Under argmax or greedy acceptance, objectives land within 1 to 3% of plain KL; under sampled acceptance the total-variation family is worth 4 to 15%. NVIDIA's loss for this same 0.8B applies the serving top-k and top-p to both sides before comparing them. The pilot's loss is taken on the raw distribution.</p>
+    <div class="change"><b>Change</b>
+      <ul>
+        <li>Decide the acceptance rule first (the plan's decision 4). It sets the loss, the score and the gate.</li>
+        <li>For rule C: train on the served distribution (top-k 20, top-p 0.95, the rollout's temperature, on both sides), with KL giving way to total variation as acceptance rises. Score, select and gate on C.</li>
+        <li>For rules G and A: stop sweeping divergences. Log top-token agreement, and try the one argmax method with evidence, training only on the positions a first pass improved most.</li>
+        <li>Restate G3 (a) against the ceiling. On the default sampler the whole distance from stock to a perfect draft is 44%; +10% is a quarter of it.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="issue">
+    <span class="kicker">ISSUE 2 · THE SIZE</span>
+    <h3>The run ended where published runs finish warming up, and its learning curve cannot say what more data buys</h3>
+    <figure>
+      <div class="two">
+        <div><h4>Optimiser steps (log scale)</h4><div class="chart" id="c-steps"></div></div>
+        <div><h4>Tokens the target wrote for training (log scale)</h4><div class="chart" id="c-tokens"></div></div>
+      </div>
+      <figcaption>Recipes for standalone draft models. Steps for NVIDIA and Hong et al. are derived from their stated epochs and batch. Meng's LoRA run, the one published attempt at the pilot's size, left accepted length where it was. NVIDIA reports no untuned baseline, so the gain from its billion tokens is not known.</figcaption>
+      <details><summary>Show the numbers</summary><div class="scroll" id="t-budget"></div></details>
+    </figure>
+    <figure>
+      <div class="chart" id="c-curve"></div>
+      <figcaption>The pilot's learning curve as it was run. Every fraction trained for three epochs, so the smaller ones also had fewer steps and a warm-up of 3, 6 and 11 steps. Whiskers are one standard deviation of a tuned-against-stock gain on the 300 selection rollouts (0.17 points). The slope is 0.27% a doubling; it is the slope of this recipe, not of the data.</figcaption>
+      <details><summary>Show the numbers</summary><div class="scroll" id="t-curve"></div></details>
+    </figure>
+    <div class="change"><b>Change</b>
+      <ul>
+        <li>Give every data size the same steps, batch and warm-up, and read each at the checkpoint a held-out loss selects.</li>
+        <li>Read the curve on held-out KL, total variation and top-token agreement as well as tokens per pass.</li>
+        <li>Record 4M more tokens before deciding the full size: 7.4 hours of the pilot's teacher, about $14.</li>
+        <li>G3 (c) asks for 1.5% a doubling. Ten percent spread over the nine doublings from 2M to 1B tokens is 1.1% a doubling, so the rule as written stops any run of this kind.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="issue">
+    <span class="kicker">ISSUE 3 · THE STEP</span>
+    <h3>The step size was at the edge for a run this short, and the sweep never found the lower side</h3>
+    <p class="prose">The three learning rates saw identical batches, so their losses can be compared step for step on text none of them had seen. Higher rates fall behind from the second ten steps on, and memorise faster afterwards.</p>
+    <figure>
+      <div class="legend" aria-hidden="true">
+        <span><i class="ln"></i>1e-5</span>
+        <span><i class="ln" style="border-color:var(--s2)"></i>2e-5</span>
+        <span><i class="ln" style="border-color:var(--s3)"></i>5e-5</span>
+      </div>
+      <div class="two">
+        <div><h4>Loss on unseen text, against the 1e-5 run</h4><div class="chart" id="c-lrloss"></div></div>
+        <div><h4>Selection score, against the stock draft</h4><div class="chart" id="c-lrscore"></div></div>
+      </div>
+      <figcaption>Left: the first epoch in tens of steps, same batches for all three. Right: every checkpoint of the three runs on the 300 selection rollouts. A run of only 4 steps (the smallest data fraction's first checkpoint) scored 0.4% below stock.</figcaption>
+      <details><summary>Show the numbers</summary><div class="scroll" id="t-lr"></div></details>
+    </figure>
+    <p class="prose">Adam's first step moves every weight by exactly the learning rate, and the usual warm-up without tuning is 2,000 steps at its default settings; the whole pilot is 180. Published rates for drafts of this size are 1e-5 to 3e-5, applied for thousands of steps at 8 to 16 texts a step. NVIDIA: "Learning rate had by far the largest effect, worth around 10%."</p>
+    <div class="change"><b>Change</b>
+      <ul>
+        <li><code>micro_per_step: 1</code>: about 4,500 loss positions and 8 texts a step, 480 steps an epoch on the present data.</li>
+        <li>Warm-up as a number of steps (100), not a share of the run.</li>
+        <li>Rates on both sides of the square-root equivalent of today's best (3.5e-6): 2e-6, 4e-6, 8e-6, 1.6e-5.</li>
+        <li>Two epochs at most.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="cheaper">
+  <h2>Five cheaper findings</h2>
+
+  <div class="issue">
+    <span class="kicker">FINDING 4 · EMBEDDINGS</span>
+    <h3>A third of the trained weights moved for nothing</h3>
+    <figure>
+      <div class="two">
+        <div><h4>Change per weight in the chosen checkpoint (×10⁻⁴)</h4><div class="chart" id="c-delta"></div></div>
+        <div><h4>The tuned checkpoint with the stock embedding table put back</h4>
+          <div class="scroll"><table id="t-swap"></table></div>
+          <p class="small muted">Held out, all four profiles. The table is tied to the output layer and holds 254M of the 752M weights. Rows of tokens the training data never showed moved two thirds as far as rows it did.</p>
+        </div>
+      </div>
+      <figcaption>Every tensor took the same step, whatever its gradient: that is Adam, whose step per weight is about the learning rate. The step scales with the rate (0.93, 1.66 and 3.86 ×10⁻⁴ at 1e-5, 2e-5 and 5e-5).</figcaption>
+      <details><summary>Show the numbers</summary><div class="scroll" id="t-delta"></div></details>
+    </figure>
+    <div class="change"><b>Change</b>
+      <ul><li>Freeze <code>embed_tokens</code>; the output layer goes with it and the body can still change which token wins. It is the half of LoRA worth having here.</li></ul>
+    </div>
+  </div>
+
+  <div class="issue">
+    <span class="kicker">FINDING 5 · MEASUREMENT</span>
+    <h3>The fine-tune changed six top tokens in a hundred to gain one, and 300 rollouts cannot rank what the sweep asked</h3>
+    <figure>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:var(--neg)"></i>right before, wrong after</span>
+        <span><i style="background:var(--s1)"></i>wrong before, right after</span>
+      </div>
+      <div class="chart" id="c-churn"></div>
+      <figcaption>Share of positions whose acceptance changed between the stock and the tuned draft (rule G on greedy text, rule A elsewhere). The share it breaks is the same everywhere; what differs is how much there was to fix.</figcaption>
+      <details><summary>Show the numbers</summary><div class="scroll" id="t-churn"></div></details>
+    </figure>
+    <ul class="plain">
+      <li>300 rollouts resolve a gain to ±0.17%. The four losses span 0.35%, the curve's increments are 0.15 to 0.39%.</li>
+      <li>The four losses were two: the weight changes of <code>mix</code> and <code>kl</code> have a cosine of 0.96, <code>kl</code> and <code>tv</code> 0.50.</li>
+      <li>One seed, the best of six checkpoints chosen on the rollouts that scored them, and no held-out loss, top-token agreement or step-0 row in the log.</li>
+      <li><code>config.json</code> in each run directory records the base rate and loss, not the run's (<code>**cfg</code> overwrites them).</li>
+    </ul>
+    <div class="change"><b>Change</b>
+      <ul><li>Score on all 1,198 greedy and default eval rollouts (±0.09%, about 80 s a checkpoint), log held-out KL, total variation, agreement and fixed and broken positions from step 0, run two seeds for the best two, and keep a fresh test split for the final figure.</li></ul>
+    </div>
+  </div>
+
+  <div class="issue">
+    <span class="kicker">FINDING 6 · PRECISION</span>
+    <h3>Checkpoints are rounded at a grain as large as the update</h3>
+    <figure>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:var(--s1-mid)"></i>bit for bit the stock value</span>
+        <span><i style="background:var(--s1)"></i>moved exactly one bf16 step</span>
+        <span><i style="background:var(--s1-deep)"></i>moved further</span>
+      </div>
+      <div class="chart" id="c-bf16"></div>
+      <figcaption>Share of all weights in the saved file. The stock weights sit exactly on the bf16 grid, so an update smaller than half a grid step is rounded away on saving. It costs nothing today (the saved file scores 2.7832, the weights in memory 2.7823), but lower rates are where the sweep points.</figcaption>
+      <details><summary>Show the numbers</summary><div class="scroll" id="t-bf16"></div></details>
+    </figure>
+    <p class="prose">Separately, replay runs the bf16 checkpoint while the mesh would run a Q4_K_M file whose top token differs from bf16's at 9 to 10% of positions, ten times the net share the fine-tune gained. Whether the tuned draft's advantage survives that has not been measured.</p>
+    <div class="change"><b>Change</b>
+      <ul><li>Save float32, or check after saving that the reloaded file reproduces the score. Replay stock and tuned through the GGUF that would ship, at Q4_K_M and Q8_0.</li></ul>
+    </div>
+  </div>
+
+  <div class="issue">
+    <span class="kicker">FINDINGS 7 AND 8 · EPOCHS AND MIX</span>
+    <h3>Three epochs memorise, and the loss spends half its mass where the target itself is unsure</h3>
+    <figure>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:var(--ctx)"></i>share of positions</span>
+        <span><i style="background:var(--s1)"></i>share of the KL loss</span>
+        <span><i style="background:var(--s2)"></i>share of the top-token gain</span>
+      </div>
+      <div class="chart" id="c-bins"></div>
+      <figcaption>Held-out positions grouped by the target's own top probability. Where the target is under 70% sure: 22% of positions, 49% of the loss, 30% of the gain. Where it is over 90% sure: 65%, 29% and 48%.</figcaption>
+      <details><summary>Show the numbers</summary><div class="scroll" id="t-bins"></div></details>
+    </figure>
+    <ul class="plain">
+      <li>Training loss by epoch at 1e-5: 0.56, 0.44, 0.37, the last two on text seen before, while the selection score peaks at the end of the second epoch.</li>
+      <li>Thinking text is a quarter of the training tokens and carries most of the gain: KL down 20%, +5.9% under rule A and +9.3% under C. The primary score does not include it.</li>
+    </ul>
+    <div class="change"><b>Change</b>
+      <ul><li>More texts and at most two passes. Say how much of the mesh's traffic will think, and weight the data and the gate by it.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section id="next">
+  <h2>A next pilot</h2>
+  <p class="prose">The plan's answer to a failed G3 (a) is to revisit loss and learning rate once. This is that revisit on the recordings already made, followed by the one measurement the first pilot could not make. It costs about what the first one did.</p>
+  <div class="scroll">
+    <table class="w-wide">
+      <thead><tr><th>Where</th><th>What</th><th>What it settles</th><th class="num">Runs</th><th class="num">Cost</th></tr></thead>
+      <tbody>
+        <tr><td class="nw">Before renting</td><td>Decide the acceptance rule and whether thinking text counts</td><td>The loss, the score and the gate</td><td class="num"></td><td class="num">yours</td></tr>
+        <tr><td class="nw">Code</td><td>Frozen embeddings, warm-up in steps, one micro-batch a step, float32 checkpoints, held-out metrics from step 0, selection on 1,198 rollouts, a loss on the served distribution, a learning curve at fixed steps, the <code>config.json</code> order</td><td>That the next numbers can be read</td><td class="num"></td><td class="num"></td></tr>
+        <tr><td class="nw">Trainer</td><td>Rates 2e-6, 4e-6, 8e-6, 1.6e-5 at 4,500 positions a step</td><td>Where the optimum is</td><td class="num">4</td><td class="num" rowspan="5">about $3,<br>7 hours</td></tr>
+        <tr><td class="nw">Trainer</td><td>Embeddings trained, at the best rate</td><td>That freezing is free</td><td class="num">1</td></tr>
+        <tr><td class="nw">Trainer</td><td>Loss on the served distribution: KL, and KL moving to total variation</td><td>What rule C is worth with a loss made for it</td><td class="num">2</td></tr>
+        <tr><td class="nw">Trainer</td><td>Token selection with the pilot's checkpoint as reference</td><td>The argmax lever</td><td class="num">1</td></tr>
+        <tr><td class="nw">Trainer</td><td>A second seed for the best two</td><td>The noise between runs</td><td class="num">2</td></tr>
+        <tr><td class="nw">Teacher</td><td>4M more train tokens and a 300-prompt test split</td><td>Enough text for a curve at 0.7M, 2M and 6M</td><td class="num"></td><td class="num">about $20,<br>8 hours</td></tr>
+        <tr><td class="nw">Trainer</td><td>Three runs of 1,500 steps on 0.7M, 2M and 6M tokens; stock and tuned through their Q4_K_M and Q8_0 files</td><td>A slope per doubling, and what quantising keeps</td><td class="num">3</td><td class="num">about $1</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two">
+    <div>
+      <h3>Not worth the next pilot</h3>
+      <ul class="plain">
+        <li>More divergences under rules G and A: the pilot's four were two, and published objectives differ by 1 to 3% there.</li>
+        <li>LoRA as a remedy: at this size it found nothing, and elsewhere it was slightly behind full weights.</li>
+        <li>The draft's own text as training data, a larger top K, or untying the embedding.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Two measurements that bound what training has to beat</h3>
+      <ul class="plain">
+        <li>The stock Qwen3.5-2B through replay, a few minutes. On NVIDIA's data a tuned 4B took 28 to 50% more tokens per step than the tuned 0.8B.</li>
+        <li>The target's own MTP head in level 2. Community runs on Flash-Next report 0.85 to 0.91 of its proposals accepted on code and 0.35 to 0.55 on prose.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="prose">If the mesh keeps rule A and the slope on ordinary text stays near 0.3% a doubling, the conclusion is that the stock draft is the draft, and the money goes to the acceptance rule, the draft length and the MTP head.</p>
+</section>
+
+<section id="unfinished">
+  <h2>Unfinished, and the drive</h2>
+  <div class="note warn">
+    <b>The external SSD stopped answering at 18:50:45</b>
+    <span>The kernel log has <code>Portable SSD … pipe stalled</code> on the USB bus, then <code>disk5s1: I/O error</code> and APFS read failures, more than 600 lines in five minutes and none earlier today. The volume shows as mounted with 118 GiB used, but directories list empty and files return input/output errors. This review only read from the drive and has not touched it since.</span>
+    <span>The rented machines are destroyed, so unless there is another copy this drive holds the run. Suggested order: eject it (force if it will not), reconnect on another port or cable, run First Aid, then <code>infra/collect.sh verify flash-1 trainer</code> and <code>infra/collect.sh verify flash-1 teacher</code>, which check every file against the manifests. The internal disk has 8 GB free, so the run cannot be copied back to it as it is.</span>
+  </div>
+  <div class="stack prose">
+    <h3>Four checks on the existing checkpoints did not run</h3>
+    <p>They need no training and about two minutes each on this Mac once the drive is back (<code>reports/flash-1/review/heldout_eval.py</code>).</p>
+    <ul class="plain">
+      <li>The <code>kl</code>, <code>tv</code> and <code>mix-ce</code> checkpoints under rules B and C. The sweep only scored G and A.</li>
+      <li>Weights part of the way and beyond: stock plus 0.5, 1.5 and 2 times the tuned change, to see whether the chosen run stopped short or went too far.</li>
+      <li>Held-out KL for the three data fractions, a finer learning curve than tokens per pass.</li>
+      <li>The embedding swap on transfer text, where drifted rows should matter most.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>Every figure is computed from <code>runs/flash-1</code> by the scripts in <code>reports/flash-1/review/</code>; the full text, with sources, is <code>reports/flash-1/training-review.md</code>. The review's own evaluation agrees with the trainer's replay at 99.7% of positions and reproduces the README's table of gains.</p>
+  <p>Figures from papers come from notes read through automated page readers (<code>research_notes/Draft model training review/</code>). The NVIDIA recipe and three papers the argument leans on were read a second time.</p>
+</footer>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const B = {"ceil":[{"label":"Greedy text","rule":"G","stock":2.803,"tuned":2.847,"ceiling":4.98,"closed":2.0},{"label":"Default sampler","rule":"A","stock":2.631,"tuned":2.665,"ceiling":3.778,"closed":3.0},{"label":"Card sampler (0.7 / 0.8)","rule":"A","stock":2.817,"tuned":2.85,"ceiling":4.367,"closed":2.1},{"label":"Thinking mode","rule":"A","stock":2.445,"tuned":2.588,"ceiling":3.575,"closed":12.7}],
+"gains":[["eval","greedy","G",599,2.803,2.847,1.55,1.32,1.81],["eval","mesh-default","A",599,2.631,2.665,1.29,1.05,1.52],["eval","mesh-default","B",599,2.361,2.456,4.02,3.84,4.2],["eval","mesh-default","C",599,2.552,2.645,3.62,3.45,3.8],["eval","card-instruct","A",226,2.817,2.85,1.17,0.75,1.6],["eval","card-instruct","B",226,2.709,2.773,2.38,2.07,2.68],["eval","card-instruct","C",226,2.781,2.841,2.17,1.88,2.5],["eval","thinking","A",230,2.445,2.588,5.86,5.29,6.45],["eval","thinking","B",230,2.217,2.398,8.15,7.69,8.64],["eval","thinking","C",230,2.407,2.631,9.32,8.74,10.04],["transfer","greedy","G",200,2.752,2.761,0.31,-0.22,0.85],["transfer","mesh-default","A",200,2.597,2.612,0.57,0.12,1.04],["transfer","mesh-default","B",200,2.32,2.402,3.51,3.23,3.78],["transfer","mesh-default","C",200,2.533,2.613,3.15,2.92,3.39],["transfer","card-instruct","A",74,2.687,2.702,0.56,-0.46,1.56],["transfer","card-instruct","B",74,2.567,2.625,2.24,1.72,2.77],["transfer","card-instruct","C",74,2.657,2.704,1.74,1.26,2.21],["transfer","thinking","A",70,2.53,2.703,6.85,5.8,7.9],["transfer","thinking","B",70,2.267,2.478,9.31,8.51,10.12],["transfer","thinking","C",70,2.457,2.711,10.31,9.3,11.45]],
+"churn":[["eval","greedy",3.58,2.65,0.93],["eval","mesh-default",3.41,2.61,0.81],["eval","card-instruct",3.37,2.6,0.77],["eval","thinking",6.18,3.0,3.18],["transfer","greedy",3.48,3.06,0.42],["transfer","mesh-default",3.45,2.97,0.47],["transfer","card-instruct",3.65,3.13,0.52],["transfer","thinking",7.05,3.27,3.78]],
+"lrScore":{"1e-5":[0.99,1.31,1.28,1.48,1.11,1.11],"2e-5":[0.13,0.23,0.05,0.59,0.34,0.39],"5e-5":[-3.74,-4.33,-3.34,-2.12,-1.81,-1.72]},
+"lrLoss":{"steps":["1–10","11–20","21–30","31–40","41–50","51–60"],"2e-5":[-0.8,0.0,1.7,2.5,2.9,3.0],"5e-5":[-0.3,4.4,10.9,13.2,15.1,16.8]},
+"delta":[["Tied embedding table",254.3,1.02,0.52],["DeltaNet q/k/v projections",113.2,0.89,0.47],["MLP gate",88.1,0.9,0.61],["MLP up",88.1,0.86,0.98],["MLP down",88.1,0.84,1.0],["DeltaNet gate projection",37.7,0.91,0.55],["DeltaNet output",37.7,0.84,0.72],["Attention q",25.2,0.91,0.56],["Attention output",12.6,0.79,0.59]],
+"bf16":[["1e-5, 8 steps",62.4,22.3,15.3,0.23],["1e-5, 120 steps (chosen)",27.4,29.9,42.7,0.93],["2e-5, 120 steps",16.3,24.0,59.7,1.66],["5e-5, 180 steps",7.3,13.1,79.6,3.86]],
+"bins":[["under 0.3",2.8,7.6,3.8],["0.3 to 0.5",8.0,19.4,10.2],["0.5 to 0.7",11.4,22.3,15.6],["0.7 to 0.9",12.4,21.4,21.9],["0.9 to 0.99",14.1,17.2,24.2],["over 0.99",51.3,12.0,24.3]],
+"calib":{"stock":[[19.8,18.8,13.6],[40.0,39.2,14.9],[59.5,58.8,13.6],[80.6,79.3,13.8],[95.7,95.2,15.2],[99.8,99.7,28.9]],"tuned":[[19.6,18.0,11.3],[40.2,36.3,12.8],[59.7,54.5,12.6],[80.7,74.8,13.5],[95.7,92.9,15.1],[99.9,99.7,34.7]]},
+"heldout":[["Greedy",0.7295,0.7114,0.285,0.2613,74.95,75.93],["Default sampler",0.8288,0.8141,0.3091,0.2869,72.1,72.92],["Card sampler",0.7549,0.7355,0.29,0.2664,74.09,74.87],["Thinking",0.9755,0.7802,0.3395,0.2883,67.93,71.98],["All four",0.8366,0.762,0.3091,0.2769,71.86,73.75]],
+"curve":[[0.125,280107,24,3,0.66],[0.25,554446,48,6,0.92],[0.5,1068445,90,11,1.08],[1.0,2139524,180,22,1.48]]};
+
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function S(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function H(tag, parent, text, cls) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const tip = $("tip");
+function showTip(x, y, title, rows) {
+  tip.replaceChildren();
+  H("b", tip, title);
+  for (const r of rows) {
+    const d = H("div", tip, null, "row");
+    if (r.c) { const k = H("i", d); k.style.borderColor = "var(" + r.c + ")"; }
+    H("span", d, r.v, "v"); H("span", d, r.l, "l");
+  }
+  tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight, pad = 12;
+  let px = x + pad, py = y + pad;
+  if (px + w > innerWidth - 8) px = x - w - pad;
+  if (py + h > innerHeight - 8) py = y - h - pad;
+  tip.style.left = Math.max(8, px) + "px"; tip.style.top = Math.max(8, py) + "px";
+}
+function hideTip() { tip.hidden = true; }
+function hover(node, title, rows) {
+  node.setAttribute("tabindex", "0");
+  node.setAttribute("aria-label", title + ": " + rows.map(r => r.v + " " + r.l).join(", "));
+  node.addEventListener("pointermove", e => showTip(e.clientX, e.clientY, title, rows));
+  node.addEventListener("pointerleave", hideTip);
+  node.addEventListener("focus", () => { const b = node.getBoundingClientRect(); showTip(b.right, b.top, title, rows); });
+  node.addEventListener("blur", hideTip);
+}
+function table(id, heads, rows) {
+  const t = H("table", $(id)); const tr = H("tr", H("thead", t));
+  heads.forEach((h, i) => H("th", tr, h, i ? "num" : ""));
+  const tb = H("tbody", t);
+  for (const r of rows) { const row = H("tr", tb); r.forEach((c, i) => H("td", row, String(c), i ? "num" : "")); }
+}
+const draws = [];
+function chart(id, fn) {
+  const el = $(id);
+  const draw = () => { el.replaceChildren(); fn(el, Math.max(280, Math.floor(el.clientWidth))); };
+  draws.push(draw); draw();
+}
+function root(el, w, h, label) { return S("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, role: "group", "aria-label": label }, el); }
+// a horizontal bar from x0 to x1 with a rounded data end and a square start
+function bar(x0, x1, y, h, r) {
+  const d = x1 >= x0 ? 1 : -1; r = Math.min(r, Math.abs(x1 - x0));
+  return "M" + x0 + "," + (y - h / 2) + "H" + (x1 - d * r) + "Q" + x1 + "," + (y - h / 2) + " " + x1 + "," + (y - h / 2 + r) +
+    "V" + (y + h / 2 - r) + "Q" + x1 + "," + (y + h / 2) + " " + (x1 - d * r) + "," + (y + h / 2) + "H" + x0 + "Z";
+}
+const pct = (v, n = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(n) + "%";
+const names = { greedy: "Greedy", "mesh-default": "Default", "card-instruct": "Card", thinking: "Thinking" };
+
+// 1. the ceiling: a meter per row, from 1 (no draft) to 5
+chart("c-ceil", (el, w) => {
+  const lw = w < 520 ? 118 : 190, pr = w < 520 ? 12 : 150, rh = 34, pt = 4, pb = 24, h = pt + B.ceil.length * rh + pb;
+  const s = root(el, w, h, "Tokens per pass for the stock draft, the tuned draft and the ceiling, by kind of text");
+  const x = v => lw + (v - 1) / 4 * (w - lw - pr);
+  for (let t = 1; t <= 5; t++) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: "gridl" }, s); S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, String(t)); }
+  B.ceil.forEach((r, i) => {
+    const y = pt + i * rh + rh / 2;
+    S("text", { x: lw - 10, y: y - 1, "text-anchor": "end", class: "lbl" }, s, w < 520 ? r.label.replace(" (0.7 / 0.8)", "") : r.label);
+    S("text", { x: lw - 10, y: y + 12, "text-anchor": "end" }, s, "rule " + r.rule);
+    const g = S("g", { class: "mark" }, s);
+    S("path", { d: bar(x(1), x(r.ceiling), y, 14, 4), fill: "var(--s1-soft)" }, g);
+    S("rect", { x: x(1), y: y - 7, width: x(r.stock) - x(1), height: 14, fill: "var(--s1-mid)" }, g);
+    S("rect", { x: x(r.stock) + 1, y: y - 7, width: Math.max(2, x(r.tuned) - x(r.stock) - 1), height: 14, fill: "var(--s1)" }, g);
+    S("rect", { x: x(1), y: y - 13, width: x(5) - x(1), height: 26, class: "hit" }, g);
+    hover(g, r.label + ", rule " + r.rule, [{ v: r.stock.toFixed(2), l: "stock", c: "--s1-mid" }, { v: r.tuned.toFixed(2), l: "tuned", c: "--s1" }, { v: r.ceiling.toFixed(2), l: "ceiling", c: "--s1-soft" }, { v: r.closed.toFixed(1) + "%", l: "of the distance closed" }]);
+    S("text", { x: x(r.ceiling) + 6, y: y + 4, class: "lbl" }, s, r.ceiling.toFixed(2));
+    if (w >= 520) S("text", { x: w - 4, y: y + 4, "text-anchor": "end", class: "lbl-b" }, s, r.closed.toFixed(1) + "% closed");
+  });
+  S("line", { x1: x(1), x2: x(1), y1: pt, y2: h - pb, class: "axisl" }, s);
+});
+table("t-ceil", ["Text and rule", "Stock", "Tuned", "Ceiling", "Distance closed"], B.ceil.map(r => [r.label + ", rule " + r.rule, r.stock.toFixed(3), r.tuned.toFixed(3), r.ceiling.toFixed(3), r.closed.toFixed(1) + "%"]));
+
+// 2. gain by rule, with intervals and the gate
+function gainChart(id, split, gate) {
+  chart(id, (el, w) => {
+    const rows = B.gains.filter(r => r[0] === split && r[1] !== "card-instruct");
+    const lw = 96, pr = 46, rh = 26, pt = 20, pb = 22, h = pt + rows.length * rh + pb, lo = -1, hi = 12;
+    const s = root(el, w, h, "Gain in tokens per pass on " + split + " prompts, by text and rule");
+    const x = v => lw + (v - lo) / (hi - lo) * (w - lw - pr);
+    for (const t of [0, 5, 10]) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: t ? "gridl" : "axisl" }, s); S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, t ? "+" + t + "%" : "0"); }
+    S("line", { x1: x(gate), x2: x(gate), y1: pt - 6, y2: h - pb, class: "refl" }, s);
+    S("text", { x: x(gate), y: pt - 9, "text-anchor": "middle", class: "lbl" }, s, "gate");
+    rows.forEach((r, i) => {
+      const y = pt + i * rh + rh / 2, c = (r[2] === "G" || r[2] === "A") ? "--s1" : "--s2";
+      S("text", { x: lw - 8, y: y + 4, "text-anchor": "end", class: "lbl" }, s, names[r[1]] + " · " + r[2]);
+      const g = S("g", { class: "mark" }, s);
+      S("path", { d: bar(x(0), x(r[6]), y, 14, 4), fill: "var(" + c + ")" }, g);
+      S("line", { x1: x(r[7]), x2: x(r[8]), y1: y, y2: y, class: "whisk" }, g);
+      S("rect", { x: lw, y: y - rh / 2, width: w - lw, height: rh, class: "hit" }, g);
+      hover(g, names[r[1]] + " text, rule " + r[2], [{ v: pct(r[6], 2), l: "tokens per pass", c: c }, { v: pct(r[7], 2) + " to " + pct(r[8], 2), l: "95% interval" }, { v: r[4].toFixed(3) + " → " + r[5].toFixed(3), l: "stock → tuned" }, { v: String(r[3]), l: "rollouts" }]);
+      S("text", { x: Math.max(x(r[8]), x(r[6])) + 6, y: y + 4, class: "lbl halo" }, s, pct(r[6]));
+    });
+  });
+}
+gainChart("c-gain-eval", "eval", 10); gainChart("c-gain-transfer", "transfer", 5);
+table("t-gain", ["Split, text, rule", "Rollouts", "Stock", "Tuned", "Gain", "95% interval"], B.gains.map(r => [r[0] + ", " + names[r[1]].toLowerCase() + ", " + r[2], r[3], r[4].toFixed(3), r[5].toFixed(3), pct(r[6], 2), pct(r[7], 2) + " to " + pct(r[8], 2)]));
+
+// 3. the held-out table, with bars in the cells
+(() => {
+  const t = $("t-heldout"); const tr = H("tr", H("thead", t));
+  ["Held out", "KL, stock → tuned", "", "Total variation", "", "Top token is the target's"].forEach((h, i) => H("th", tr, h, i ? "num" : ""));
+  const tb = H("tbody", t);
+  for (const r of B.heldout) {
+    const row = H("tr", tb); H("td", row, r[0]);
+    const dk = (r[2] / r[1] - 1) * 100, dt = (r[4] / r[3] - 1) * 100;
+    H("td", row, r[1].toFixed(3) + " → " + r[2].toFixed(3), "num");
+    const a = H("td", row, null, "nw"); const ba = H("span", a, null, "cellbar"); ba.style.width = Math.abs(dk) * 3 + "px"; H("span", a, pct(dk));
+    H("td", row, r[3].toFixed(3) + " → " + r[4].toFixed(3), "num");
+    const b = H("td", row, null, "nw"); const bb = H("span", b, null, "cellbar"); bb.style.width = Math.abs(dt) * 3 + "px"; H("span", b, pct(dt));
+    H("td", row, r[5].toFixed(1) + "% → " + r[6].toFixed(1) + "%", "num");
+  }
+})();
+
+// generic line chart with a crosshair that reads every series
+function lines(el, w, o) {
+  const pl = 46, pr = o.endLabels === false ? 14 : 44, pt = 12, pb = 34, h = o.h || 230;
+  const s = root(el, w, h, o.label);
+  const X = v => pl + (v - o.x0) / (o.x1 - o.x0) * (w - pl - pr), Y = v => pt + (o.y1 - v) / (o.y1 - o.y0) * (h - pt - pb);
+  for (const t of o.yt) { S("line", { x1: pl, x2: w - pr, y1: Y(t), y2: Y(t), class: t === (o.zero ?? o.y0) ? "axisl" : "gridl" }, s); S("text", { x: pl - 7, y: Y(t) + 4, "text-anchor": "end" }, s, o.yf(t)); }
+  o.xt.forEach(t => S("text", { x: X(t[0]), y: h - pb + 16, "text-anchor": "middle" }, s, t[1]));
+  if (o.xl) S("text", { x: (pl + w - pr) / 2, y: h - 3, "text-anchor": "middle" }, s, o.xl);
+  if (o.diag) S("line", { x1: X(o.x0), y1: Y(o.x0), x2: X(o.x1), y2: Y(o.x1), class: "axisl" }, s);
+  if (o.zeroLabel) S("text", o.zeroAt === "left" ? { x: pl + 4, y: Y(o.zero) + 14 } : { x: w - pr - 2, y: Y(o.zero) + 14, "text-anchor": "end" }, s, o.zeroLabel);
+  for (const se of o.series) {
+    S("path", { d: se.p.map((p, i) => (i ? "L" : "M") + X(p[0]) + "," + Y(p[1])).join(""), fill: "none", stroke: "var(" + se.c + ")", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, s);
+    for (const p of se.p) {
+      if (se.err) S("line", { x1: X(p[0]), x2: X(p[0]), y1: Y(p[1] - se.err), y2: Y(p[1] + se.err), class: "whisk" }, s);
+      S("circle", { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: "var(" + se.c + ")", stroke: "var(--bg)", "stroke-width": 2 }, s);
+      if (p[2]) S("text", { x: X(p[0]), y: Y(p[1] + (se.err || 0)) - 8, "text-anchor": "middle", class: "lbl" }, s, p[2]);
+    }
+    if (o.endLabels !== false) { const e = se.p[se.p.length - 1]; S("text", { x: X(e[0]) + 8, y: Y(e[1]) + 4, class: "lbl" }, s, se.name); }
+  }
+  const cross = S("line", { y1: pt, y2: h - pb, class: "cross", visibility: "hidden" }, s);
+  const xs = o.series[0].p.map(p => p[0]);
+  const hit = S("rect", { x: pl, y: pt, width: w - pl - pr, height: h - pt - pb, class: "hit", tabindex: 0, "aria-label": o.label + ". Use the arrow keys to read values." }, s);
+  let cur = -1;
+  const at = (i, cx, cy) => {
+    cur = i; cross.setAttribute("x1", X(xs[i])); cross.setAttribute("x2", X(xs[i])); cross.setAttribute("visibility", "visible");
+    showTip(cx, cy, o.tt(i), o.series.map(se => ({ v: o.vf(se.p[i][1]), l: se.name, c: se.c })).concat(o.extra ? o.extra(i) : []));
+  };
+  hit.addEventListener("pointermove", e => {
+    const b = s.getBoundingClientRect(), px = (e.clientX - b.left) * (w / b.width); let bi = 0;
+    xs.forEach((v, i) => { if (Math.abs(X(v) - px) < Math.abs(X(xs[bi]) - px)) bi = i; });
+    at(bi, e.clientX, e.clientY);
+  });
+  const leave = () => { cross.setAttribute("visibility", "hidden"); hideTip(); cur = -1; };
+  hit.addEventListener("pointerleave", leave); hit.addEventListener("blur", leave);
+  hit.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault(); const i = Math.max(0, Math.min(xs.length - 1, cur + (e.key === "ArrowRight" ? 1 : -1)));
+    const b = s.getBoundingClientRect(); at(i, b.left + X(xs[i]) * (b.width / w), b.top + 20);
+  });
+}
+
+// 4. calibration
+chart("c-calib", (el, w) => lines(el, Math.min(w, 560), {
+  label: "Calibration of the stock and the tuned draft", h: 280, x0: 0, x1: 100, y0: 0, y1: 100, diag: true, endLabels: false,
+  yt: [0, 25, 50, 75, 100], yf: t => t + "%", xt: [0, 25, 50, 75, 100].map(t => [t, t + "%"]), xl: "the draft's own top probability",
+  series: [{ name: "stock, right this often", c: "--ctx", p: B.calib.stock.map(p => [p[0], p[1]]) }, { name: "tuned, right this often", c: "--s1", p: B.calib.tuned.map(p => [p[0], p[1]]) }],
+  tt: i => "Says about " + Math.round(B.calib.stock[i][0]) + "%", vf: v => v.toFixed(1) + "%",
+  extra: i => [{ v: B.calib.stock[i][2].toFixed(0) + "% / " + B.calib.tuned[i][2].toFixed(0) + "%", l: "of positions, stock / tuned" }]
+}));
+table("t-calib", ["Says (stock)", "Right (stock)", "Share of positions", "Says (tuned)", "Right (tuned)", "Share of positions"], B.calib.stock.map((p, i) => [p[0] + "%", p[1] + "%", p[2] + "%", B.calib.tuned[i][0] + "%", B.calib.tuned[i][1] + "%", B.calib.tuned[i][2] + "%"]));
+
+// 5. budgets on a log axis
+const STEPS = [["This pilot", 180, 180, true, "3 epochs of 60 steps"], ["Same 0.8B, translation only", 800, 800, false, "Curse of Multilinguality, 2026"], ["Hong et al., 1B draft", 750, 7100, false, "2k to 19k texts, 3 epochs, 8 a step (derived)"], ["NVIDIA, same 0.8B", 25000, 25000, false, "199,998 texts, 2 epochs, 16 a step (derived)"], ["DistillSpec, T5-Small", 300000, 300000, false, "batch 32"]];
+const TOKENS = [["This pilot", 2.14e6, 2.14e6, true, "+1.4% on the gate's score"], ["Meng, LoRA on a 1.5B", 1.82e6, 1.82e6, false, "no gain in accepted length"], ["NVIDIA, same 0.8B", 1.02e9, 1.02e9, false, "response tokens; no untuned baseline given"]];
+function logDots(id, rows, lo, hi, ticks, fmt, label) {
+  chart(id, (el, w) => {
+    const lw = w < 420 ? 128 : 170, pr = 62, rh = 28, pt = 6, pb = 24, h = pt + rows.length * rh + pb;
+    const s = root(el, w, h, label);
+    const x = v => lw + (Math.log10(v) - lo) / (hi - lo) * (w - lw - pr);
+    for (const t of ticks) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: "gridl" }, s); S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, fmt(t)); }
+    rows.forEach((r, i) => {
+      const y = pt + i * rh + rh / 2, c = r[3] ? "--s1" : "--ctx";
+      S("text", { x: lw - 10, y: y + 4, "text-anchor": "end", class: r[3] ? "lbl-b" : "lbl" }, s, r[0]);
+      const g = S("g", { class: "mark" }, s);
+      S("line", { x1: lw, x2: w - pr, y1: y, y2: y, class: "gridl" }, g);
+      if (r[2] > r[1]) S("line", { x1: x(r[1]), x2: x(r[2]), y1: y, y2: y, stroke: "var(" + c + ")", "stroke-width": 2 }, g);
+      for (const v of r[2] > r[1] ? [r[1], r[2]] : [r[1]]) S("circle", { cx: x(v), cy: y, r: 5, fill: "var(" + c + ")", stroke: "var(--bg)", "stroke-width": 2 }, g);
+      S("rect", { x: lw, y: y - rh / 2, width: w - lw, height: rh, class: "hit" }, g);
+      const val = r[2] > r[1] ? fmt(r[1]) + " to " + fmt(r[2]) : fmt(r[1]);
+      hover(g, r[0], [{ v: val, l: label.split(" ")[0].toLowerCase(), c: c }, { v: "", l: r[4] }]);
+      S("text", { x: x(r[2]) + 9, y: y + 4, class: "lbl" }, s, val);
+    });
+  });
+}
+const big = v => v >= 1e9 ? (v / 1e9).toFixed(v % 1e9 ? 2 : 0) + "B" : v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : v >= 1e3 ? (v / 1e3).toFixed(v % 1e3 ? 1 : 0) + "k" : String(v);
+logDots("c-steps", STEPS, 2, 5.7, [100, 1000, 10000, 100000], big, "Steps of the optimiser in published recipes for standalone drafts");
+logDots("c-tokens", TOKENS, 6, 9.3, [1e6, 1e7, 1e8, 1e9], big, "Tokens the target wrote for training");
+table("t-budget", ["Recipe", "Steps", "Tokens from the target", "Note"], [["This pilot", "180", "2.14M", "3 epochs; about 35,600 positions and 67 texts a step"], ["NVIDIA, Qwen3.5-0.8B for Qwen3.8-27B", "about 25,000 (derived)", "1.02B response tokens", "2 epochs, 16 texts a step, rate 3e-5, TVD on the served distribution"], ["Hong et al., Llama-3.2-1B", "750 to 7,100 (derived)", "not stated", "2k to 19k texts, 3 epochs, 8 a step, rate 2e-5"], ["Xia et al., Qwen3-0.6B", "not stated", "not stated", "60,000 texts of up to 2,048 tokens, 6 epochs, rate 1e-5"], ["Meng, LoRA on a 1.5B", "not stated", "1.82M", "accepted length 4.990 untuned, 4.947 to 4.961 tuned"], ["Same 0.8B, translation only", "800", "at most 6.5M positions", "helped the task it trained on"], ["DistillSpec, T5-Small", "300,000", "generated as it trains", "batch 32, rate 3e-4 with Adafactor"]]);
+
+// 6. the learning curve as run
+chart("c-curve", (el, w) => lines(el, Math.min(w, 620), {
+  label: "The pilot's learning curve", h: 240, x0: -3.35, x1: 0.35, y0: 0, y1: 2, zero: 0, endLabels: false,
+  yt: [0, 0.5, 1, 1.5, 2], yf: t => "+" + t + "%", xt: B.curve.map(p => [Math.log2(p[0]), (p[1] / 1e6).toFixed(2) + "M"]), xl: "train tokens (each point also has its own number of steps)",
+  series: [{ name: "selection score over stock", c: "--s1", err: 0.17, p: B.curve.map(p => [Math.log2(p[0]), p[4], p[2] + " steps"]) }],
+  tt: i => (B.curve[i][1] / 1e6).toFixed(2) + "M tokens", vf: v => "+" + v.toFixed(2) + "%",
+  extra: i => [{ v: String(B.curve[i][2]), l: "steps in the run" }, { v: String(B.curve[i][3]), l: "steps of warm-up" }]
+}));
+table("t-curve", ["Share of the data", "Tokens", "Steps", "Warm-up steps", "Score over stock"], B.curve.map(p => [p[0], p[1].toLocaleString("en-US"), p[2], p[3], "+" + p[4].toFixed(2) + "%"]));
+
+// 7. learning rates on identical batches
+chart("c-lrloss", (el, w) => lines(el, w, {
+  label: "Loss on unseen text relative to the 1e-5 run", x0: -0.4, x1: 5.4, y0: -5, y1: 20, zero: 0, zeroLabel: "the 1e-5 run",
+  yt: [-5, 0, 5, 10, 15, 20], yf: t => (t > 0 ? "+" : "") + t + "%", xt: B.lrLoss.steps.map((t, i) => [i, t]), xl: "steps of the first epoch",
+  series: [{ name: "2e-5", c: "--s2", p: B.lrLoss["2e-5"].map((v, i) => [i, v]) }, { name: "5e-5", c: "--s3", p: B.lrLoss["5e-5"].map((v, i) => [i, v]) }],
+  tt: i => "Steps " + B.lrLoss.steps[i], vf: v => pct(v)
+}));
+chart("c-lrscore", (el, w) => lines(el, w, {
+  label: "Selection score of each checkpoint relative to the stock draft", x0: 15, x1: 195, y0: -5, y1: 2, zero: 0, zeroLabel: "stock", zeroAt: "left",
+  yt: [-5, -4, -3, -2, -1, 0, 1, 2], yf: t => (t > 0 ? "+" : "") + t + "%", xt: [30, 60, 90, 120, 150, 180].map(t => [t, String(t)]), xl: "step",
+  series: [{ name: "1e-5", c: "--s1", p: B.lrScore["1e-5"].map((v, i) => [30 * (i + 1), v]) }, { name: "2e-5", c: "--s2", p: B.lrScore["2e-5"].map((v, i) => [30 * (i + 1), v]) }, { name: "5e-5", c: "--s3", p: B.lrScore["5e-5"].map((v, i) => [30 * (i + 1), v]) }],
+  tt: i => "Step " + 30 * (i + 1), vf: v => pct(v, 2)
+}));
+table("t-lr", ["", "1e-5", "2e-5", "5e-5"], B.lrLoss.steps.map((t, i) => ["Unseen-text loss, steps " + t, "reference", pct(B.lrLoss["2e-5"][i]), pct(B.lrLoss["5e-5"][i])]).concat([30, 60, 90, 120, 150, 180].map((t, i) => ["Score over stock, step " + t, pct(B.lrScore["1e-5"][i], 2), pct(B.lrScore["2e-5"][i], 2), pct(B.lrScore["5e-5"][i], 2)])));
+
+// 8. weight movement by group
+chart("c-delta", (el, w) => {
+  const lw = w < 420 ? 150 : 182, pr = 42, rh = 24, pt = 4, pb = 22, h = pt + B.delta.length * rh + pb;
+  const s = root(el, w, h, "Root-mean-square change per weight in the chosen checkpoint, by tensor group");
+  const x = v => lw + v / 1.2 * (w - lw - pr);
+  for (const t of [0, 0.5, 1]) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: t ? "gridl" : "axisl" }, s); S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, String(t)); }
+  B.delta.forEach((r, i) => {
+    const y = pt + i * rh + rh / 2, c = i ? "--ctx" : "--s1";
+    S("text", { x: lw - 8, y: y + 4, "text-anchor": "end", class: i ? "lbl" : "lbl-b" }, s, r[0]);
+    const g = S("g", { class: "mark" }, s);
+    S("path", { d: bar(x(0), x(r[2]), y, 12, 4), fill: "var(" + c + ")" }, g);
+    S("rect", { x: lw, y: y - rh / 2, width: w - lw, height: rh, class: "hit" }, g);
+    hover(g, r[0], [{ v: r[2].toFixed(2) + " ×10⁻⁴", l: "change per weight", c: c }, { v: r[3].toFixed(2) + "%", l: "of the weights' own size" }, { v: r[1].toFixed(1) + "M", l: "weights" }]);
+    S("text", { x: x(r[2]) + 6, y: y + 4, class: "lbl" }, s, r[2].toFixed(2));
+  });
+});
+table("t-delta", ["Tensor group", "Weights (M)", "Change per weight (×10⁻⁴)", "Relative to the weights' size"], B.delta.map(r => [r[0], r[1].toFixed(1), r[2].toFixed(2), r[3].toFixed(2) + "%"]));
+(() => {
+  const t = $("t-swap"); const tr = H("tr", H("thead", t)); ["", "Tuned", "With stock embeddings"].forEach((h, i) => H("th", tr, h, i ? "num" : ""));
+  const tb = H("tbody", t);
+  for (const r of [["KL to the target", "0.7620", "0.7617"], ["Total variation", "0.2769", "0.2772"], ["Top token is the target's", "73.75%", "73.74%"], ["Target's top token in the first two", "83.2%", "83.2%"]]) { const row = H("tr", tb); r.forEach((c, i) => H("td", row, c, i ? "num" : "")); }
+})();
+
+// 9. fixed against broken
+chart("c-churn", (el, w) => {
+  const lw = w < 460 ? 124 : 170, pr = 64, rh = 26, pt = 4, pb = 22, h = pt + B.churn.length * rh + pb, m = 8;
+  const s = root(el, w, h, "Positions the fine-tune fixed and broke, by split and kind of text");
+  const x = v => lw + (v + 4) / (m + 4) * (w - lw - pr);
+  for (const t of [-4, -2, 0, 2, 4, 6, 8]) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: t ? "gridl" : "axisl" }, s); S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, Math.abs(t) + "%"); }
+  B.churn.forEach((r, i) => {
+    const y = pt + i * rh + rh / 2;
+    S("text", { x: lw - 8, y: y + 4, "text-anchor": "end", class: "lbl" }, s, (r[0] === "eval" ? "Eval" : "Transfer") + " · " + names[r[1]].toLowerCase());
+    const g = S("g", { class: "mark" }, s);
+    S("path", { d: bar(x(0) + 1, x(r[2]), y, 14, 4), fill: "var(--s1)" }, g);
+    S("path", { d: bar(x(0) - 1, x(-r[3]), y, 14, 4), fill: "var(--neg)" }, g);
+    S("rect", { x: lw, y: y - rh / 2, width: w - lw, height: rh, class: "hit" }, g);
+    hover(g, (r[0] === "eval" ? "Eval" : "Transfer") + ", " + names[r[1]].toLowerCase() + " text", [{ v: r[2].toFixed(2) + "%", l: "wrong before, right after", c: "--s1" }, { v: r[3].toFixed(2) + "%", l: "right before, wrong after", c: "--neg" }, { v: "+" + r[4].toFixed(2), l: "points net" }]);
+    S("text", { x: x(r[2]) + 6, y: y + 4, class: "lbl" }, s, "net +" + r[4].toFixed(2));
+  });
+});
+table("t-churn", ["Split, text", "Fixed", "Broken", "Net (points)"], B.churn.map(r => [r[0] + ", " + names[r[1]].toLowerCase(), r[2].toFixed(2) + "%", r[3].toFixed(2) + "%", "+" + r[4].toFixed(2)]));
+
+// 10. what bf16 kept
+chart("c-bf16", (el, w) => {
+  const lw = w < 460 ? 132 : 190, pr = 22, rh = 34, pt = 4, pb = 22, h = pt + B.bf16.length * rh + pb;
+  const s = root(el, w, h, "Share of weights unchanged, moved one bf16 step, or moved further, in four saved checkpoints");
+  const x = v => lw + v / 100 * (w - lw - pr);
+  for (const t of [0, 25, 50, 75, 100]) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: "gridl" }, s); S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, t + "%"); }
+  B.bf16.forEach((r, i) => {
+    const y = pt + i * rh + rh / 2; let a = 0;
+    S("text", { x: lw - 8, y: y + 4, "text-anchor": "end", class: i === 1 ? "lbl-b" : "lbl" }, s, w < 460 ? r[0].replace(" (chosen)", "") : r[0]);
+    const g = S("g", { class: "mark" }, s);
+    [["--s1-mid", r[1], "#0b0b0b"], ["--s1", r[2], "#ffffff"], ["--s1-deep", r[3], null]].forEach((seg, k) => {
+      const x0 = x(a) + (k ? 1 : 0), x1 = x(a + seg[1]) - (k < 2 ? 1 : 0);
+      S("rect", { x: x0, y: y - 9, width: Math.max(0, x1 - x0), height: 18, rx: 3, fill: "var(" + seg[0] + ")" }, g);
+      if (x1 - x0 > 34) S("text", { x: x0 + 6, y: y + 4, style: "fill:" + (seg[2] || "var(--bg)") + ";font-weight:600" }, g, seg[1].toFixed(0) + "%");
+      a += seg[1];
+    });
+    S("rect", { x: lw, y: y - rh / 2, width: w - lw, height: rh, class: "hit" }, g);
+    hover(g, "Rate " + r[0], [{ v: r[1].toFixed(1) + "%", l: "bit for bit the stock value", c: "--s1-mid" }, { v: r[2].toFixed(1) + "%", l: "moved exactly one bf16 step", c: "--s1" }, { v: r[3].toFixed(1) + "%", l: "moved further", c: "--s1-deep" }, { v: r[4].toFixed(2) + " ×10⁻⁴", l: "change per weight" }]);
+  });
+});
+table("t-bf16", ["Checkpoint", "Unchanged", "One bf16 step", "Further", "Change per weight (×10⁻⁴)"], B.bf16.map(r => [r[0], r[1] + "%", r[2] + "%", r[3] + "%", r[4].toFixed(2)]));
+
+// 11. loss mass against gain, by the target's confidence
+chart("c-bins", (el, w) => {
+  const pl = 40, pr = 8, pt = 16, pb = 44, h = 250, n = B.bins.length, s = root(el, w, h, "Share of positions, of the KL loss and of the top-token gain, by the target's top probability");
+  const Y = v => pt + (60 - v) / 60 * (h - pt - pb), gw = (w - pl - pr) / n, bw = Math.min(20, (gw - 14) / 3);
+  for (const t of [0, 20, 40, 60]) { S("line", { x1: pl, x2: w - pr, y1: Y(t), y2: Y(t), class: t ? "gridl" : "axisl" }, s); S("text", { x: pl - 7, y: Y(t) + 4, "text-anchor": "end" }, s, t + "%"); }
+  B.bins.forEach((r, i) => {
+    const cx = pl + gw * (i + 0.5), g = S("g", { class: "mark" }, s);
+    [["--ctx", r[1]], ["--s1", r[2]], ["--s2", r[3]]].forEach((b, k) => {
+      const x0 = cx + (k - 1.5) * (bw + 2) + 1, y0 = Y(b[1]), r4 = Math.min(4, Y(0) - y0);
+      S("path", { d: "M" + x0 + "," + Y(0) + "V" + (y0 + r4) + "Q" + x0 + "," + y0 + " " + (x0 + r4) + "," + y0 + "H" + (x0 + bw - r4) + "Q" + (x0 + bw) + "," + y0 + " " + (x0 + bw) + "," + (y0 + r4) + "V" + Y(0) + "Z", fill: "var(" + b[0] + ")" }, g);
+    });
+    S("rect", { x: pl + gw * i, y: pt, width: gw, height: h - pt - pb, class: "hit" }, g);
+    hover(g, "Target's top probability " + r[0], [{ v: r[1].toFixed(1) + "%", l: "of positions", c: "--ctx" }, { v: r[2].toFixed(1) + "%", l: "of the KL loss", c: "--s1" }, { v: r[3].toFixed(1) + "%", l: "of the top-token gain", c: "--s2" }]);
+    const lab = w < 520 ? r[0].replace("under ", "<").replace("over ", ">").replace(" to ", "–") : r[0];
+    S("text", { x: cx, y: h - pb + 16, "text-anchor": "middle", class: "lbl" }, s, lab);
+  });
+  S("text", { x: (pl + w - pr) / 2, y: h - 6, "text-anchor": "middle" }, s, "the target's own top probability");
+  const last = B.bins[n - 1], cx = pl + gw * (n - 0.5);
+  S("text", { x: cx - 1.5 * (bw + 2) + 1 + bw / 2, y: Y(last[1]) - 5, "text-anchor": "middle", class: "lbl" }, s, last[1].toFixed(0) + "%");
+});
+table("t-bins", ["Target's top probability", "Share of positions", "Share of the KL loss", "Share of the top-token gain"], B.bins.map(r => [r[0], r[1] + "%", r[2] + "%", r[3] + "%"]));
+
+// redraw at the column's real width: on load it can still be zero (a hidden pane), and it changes with the window
+let timer, lastW = 0;
+new ResizeObserver(es => {
+  const w = Math.round(es[0].contentRect.width);
+  if (!w || w === lastW) return;
+  lastW = w; clearTimeout(timer); timer = setTimeout(() => draws.forEach(d => d()), 60);
+}).observe(document.querySelector(".wrap"));
+</script>

@@ -99,3 +99,38 @@ def test_one_instance_is_released_alone(tmp_path):
     assert (d / "VERIFIED.t").exists() and not (d / "VERIFIED").exists()
     assert destroy("u") and destroy() and not deleted()  # u is not verified, and neither is the run
     assert destroy("t") == 0 and deleted() == ["DELETE /v0/instances/1/"]
+
+
+def test_release_destroys_only_what_verify_passed(tmp_path):
+    (tmp_path / "infra").mkdir()
+    shutil.copy(ROOT / "infra/release.sh", tmp_path / "infra/release.sh")
+    stub(tmp_path, "infra/vast.sh", 'echo "vast $1 $2 $3" >> "$LOG"')  # ssh answers: the pilot's last line is there
+    for rc in (1, 0):
+        stub(tmp_path, "infra/collect.sh", f'echo "collect $*" >> "$LOG"; [ "$1" != verify ] || exit {rc}')
+        (tmp_path / "log").write_text("")
+        r = run(tmp_path, "release.sh", "r", "t")
+        log = (tmp_path / "log").read_text().splitlines()
+        assert (r.returncode == 0) == (rc == 0) and ("vast destroy r t" in log) == (rc == 0)
+        assert log.index("collect pull r") < log.index("collect verify r t")
+
+
+def test_fetch_resumes_in_ranges_and_checks_the_sum(tmp_path, monkeypatch):
+    (tmp_path / "infra").mkdir()
+    shutil.copy(ROOT / "infra/fetch.sh", tmp_path / "infra/fetch.sh")
+    data = os.urandom(100_000)
+    (tmp_path / "remote").write_bytes(data)
+    # curl as fetch.sh calls it: -I for the size and the sum, -r first-last -o out for a range
+    stub(tmp_path, "bin/curl", r"""while [ $# -gt 0 ]; do case $1 in -r) r=$2; shift ;; -o) o=$2; shift ;; -*I*) head=1 ;; esac; shift; done
+if [ -n "$head" ]; then printf 'HTTP/2 302\r\nx-linked-size: 100000\r\nx-linked-etag: "%s"\r\n' "$SUM"; exit; fi
+a=${r%-*} b=${r#*-}
+dd if="$REMOTE" of="$o" bs=1 skip="$a" count=$((b - a + 1)) 2> /dev/null""")
+    for k, v in {"REMOTE": str(tmp_path / "remote"), "PART": "30000", "N": "4", "SUM": "0" * 64}.items():
+        monkeypatch.setenv(k, v)
+    (tmp_path / "out/.parts").mkdir(parents=True)
+    (tmp_path / "out/.parts/d_f.gguf.pre").write_bytes(data[:10_000])  # what an earlier run left: not on a boundary
+    r = run(tmp_path, "fetch.sh", "o/r", "rev", "out", "d/f.gguf")
+    assert r.returncode and "sha256" in r.stderr and not (tmp_path / "out/d/f.gguf").exists()
+    monkeypatch.setenv("SUM", hashlib.sha256(data).hexdigest())
+    r = run(tmp_path, "fetch.sh", "o/r", "rev", "out", "d/f.gguf")
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "out/d/f.gguf").read_bytes() == data and not (tmp_path / "out/.parts").exists()

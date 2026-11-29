@@ -5,8 +5,8 @@ splitmeshai): fine-tune Qwen3.5-0.8B to predict what Qwen3.8-Flash-Next writes n
 against running without a draft, and bring the data and the model home before the rented machines are destroyed.
 Section numbers below are the plan's.
 
-Stages 0 and 1 are done: the code, its tests, G0, and the rehearsal on a rented GPU, which passed G1. Nothing has run
-on the 180B model.
+Stages 0 to 3 are done: the code, its tests, G0, the rehearsal on a rented GPU (G1 passes) and the pilot on the 180B
+model (G2 passes; of G3, (a) fails and (b) passes). Stage 4, the full run, has not started.
 
 ## Layout
 
@@ -28,9 +28,12 @@ draftkit/
   meshtrace.py      level 3's measurements: T_ring(k) and the draft step, from the mesh's trace chunks
   project.py        level 3: replayed tokens per pass and measured times to tokens per second on the ring
   report.py         reports/<run>/report.md from the raw files of a run
-infra/              vast.sh (by label only), bootstrap_teacher.sh, bootstrap_trainer.sh, sync_pull.sh, collect.sh
+infra/              vast.sh (by label only), bootstrap_teacher.sh, bootstrap_trainer.sh, fetch.sh (the GGUFs, in ranges
+                    over many connections), sync_pull.sh, collect.sh, rehearse.sh (stage 1 on its machine), pilot.sh
+                    (stages 2 and 3 on theirs), release.sh
 tests/              sampler against Go vectors, replay against a live loop, losses, shards, rendering, projection,
-                    train and replay end to end on a tiny Qwen3.5, collect.sh and vast.sh destroy on a made-up run
+                    train and replay end to end on a tiny Qwen3.5, collect.sh, release.sh and vast.sh destroy on a
+                    made-up run, fetch.sh against a made-up curl
 runs/               gitignored: one directory per run, pulled from the machines
 reports/            committed: one report per run
 ```
@@ -39,7 +42,7 @@ reports/            committed: one report per run
 
 ```sh
 uv sync --extra prompts --extra train
-uv run pytest                      # 36 tests; test_render needs ../splitmeshai/models/Qwen3.8-Flash-Next-Q4_K_M
+uv run pytest                      # 38 tests; test_render needs ../splitmeshai/models/Qwen3.8-Flash-Next-Q4_K_M
 ```
 
 `tests/gen_vectors.sh` regenerates the sampler's vectors from splitmeshai's own `internal/sample` (it overlays a test
@@ -85,6 +88,10 @@ bash infra/bootstrap_teacher.sh serve <best slots>
 draftkit teacher rollout --split eval,transfer --out /workspace/run/rollouts --slots <best>
 draftkit teacher rollout --split train --tokens 2e6 --out /workspace/run/rollouts --slots <best>
 ```
+
+`infra/pilot.sh teacher` runs these five in a row on the teacher, stopping if G2 fails, and `infra/pilot.sh trainer`
+the three below on the trainer; its header has the commands that start them. `infra/release.sh $RUN <role>`, left
+running here, then waits for a machine's pilot to end, pulls and verifies it, and destroys it alone.
 
 Rent the trainer (`infra/vast.sh rent trainer $RUN`), push it the rollouts from the pulls
 (`rsync runs/$RUN/teacher/rollouts/ root@<trainer>:/workspace/run/rollouts/`), and on it:
@@ -225,6 +232,88 @@ Found, for the stages ahead:
 Not checked: any Flash-Next rollout or the teacher role on several GPUs, the vLLM backend, a sweep at the pilot's
 size, and level 3 on the real mesh.
 
+## Stages 2 and 3, the pilot: run flash-1, 2026-11-26 and 27
+
+Four L40S for 8.2 h as the teacher, four V100s for an hour as the ring and one RTX PRO 4500 for 5.6 h as the trainer:
+$19.06 of rented time, $20.37 with disk and traffic, 12.9 hours from the first rental to the last destroy. Its report
+is [`reports/flash-1/report.md`](reports/flash-1/report.md). **G2 passes. Of G3, (a) fails and (b) passes.** Trained on
+2.14M tokens, the draft yields 1.4% more tokens a pass than the stock 0.8B on eval and 0.4% more on transfer; the gate
+wants 10% and 5%. On the ring's measured times the stock draft projects to 1.89× the no-draft speed and the tuned one
+to 1.91×. Both machines' files came home and matched their checksums (35 and 87 files, 15 GB). Destroy left no
+instance on the account.
+
+| Step | Result |
+|---|---|
+| Manifest | 50,184 rollouts (eval 1,654, transfer 544, train 47,986), rendered with Flash-Next's template: the same lines as the rehearsal's, by sha256. |
+| Teacher | 4 L40S (46 GB each), a Xeon Gold 6430, 1.5 TB of RAM, Japan, $1.94/h. Flash-Next Q4_K_M takes 92 GB of the GPUs with 32 slots; about 37 GB of the file stays in host memory. |
+| Token tables, G0 | On the downloaded files: all 248,320 ids equal. |
+| Calibration, G2 | 60, 76, 94, 107 and 135 tokens/s at 1, 4, 8, 16 and 32 slots. Raw log-probs (slope 1.000), every flag present. **G2 passes.** A server with 64 slots is slower: 116 tokens/s at 32 requests, 108 at 64 (`teacher/calibration-np64`). |
+| Ring | Four stages of 12 layers through the public bridge with `-hidden fp4`: V100S in Poland, the UK and Germany, a V100 in Bulgaria as the head; $0.99/h for 62 minutes. Every measured hop went over a direct link. |
+| T_ring(k) | 93.4, 98.5, 102.4, 109.0, 112.6, 119.3, 123.9, 128.9, 151.3 and 154.7 ms for 1 to 10 rows (51 to 519 passes each). The links are 66 to 69 ms of every pass; the rest is compute. |
+| Decode step | 94.2 to 94.6 ms after a prompt in passes of 1 to 10 rows; 92.2 to 92.3 ms under the bridge's own flags (`mesh/as-found`). |
+| Draft step | The stock 0.8B Q4_K_M as a second consumer on the head's V100: 4.38 ms a token. |
+| A perfect draft | 3.5× the no-draft speed at 4 drafted tokens, 4.6× at 9: G3 (b) is within reach. 1.2× needs 1.34 tokens a pass at 1 drafted token, 1.73 at 4. |
+| Smoke replay | The stock 0.8B over the first 200 eval rollouts, on this Mac: τ(4) of 3.00 (G, greedy) and 2.58 (A), so the recordings are aligned. On the ring's times that is 2.08× and 1.79× the no-draft speed. |
+| Rollouts | 32 slots, 5 h 52 min: eval 1,654 rollouts (851,887 tokens), transfer 544 (158,460), train 4,000 (2,139,524). 149 tokens/s over the recording, 150 to 155 on full shards. No response was refused. Each split's raw check passes (slopes 0.993, 1.001 and 1.000). |
+| Teacher, released | Its 35 files matched its manifest here; destroyed at 05:33 on the 27th after 8.2 h: $15.91. |
+| Trainer | One RTX PRO 4500 Blackwell (32 GB), Belgium, $0.38/h. Its copy of the rollouts equals the teacher's manifest by sha256. Peak memory 16.0 GiB on the largest micro-batch 20 shuffles make (26,624 tokens), 11.1 GiB in a checkpoint's replay. |
+| Replay, stock | The stock 0.8B over all 2,198 eval and transfer rollouts, 2.5 minutes: τ(4) of 2.717 on eval (G greedy 2.803, A 2.631) and 2.675 on transfer (2.752, 2.597). On the ring's times: 1.95× and 1.83× the no-draft speed at 4 drafted tokens. |
+| Sweep | Nine configurations in 4 h 10 min, about 36 minutes for one of 180 steps. τ(4) of each one's best checkpoint on the 300 selection rollouts, where the stock draft scores 2.743: KL 2.754, TV 2.748, mix 2.758, mix with cross-entropy 2.756, all at 2e-5; mix at 1e-5 2.782, at 5e-5 2.695. Chosen: `mix-lr1e-05/ckpt-000120`. |
+| Learning curve | Mix at 1e-5 on 0.28M, 0.55M, 1.07M and 2.14M tokens: 2.760, 2.767, 2.771 and 2.782. A doubling adds 0.26%, 0.15% and 0.39%. Every fraction has the same shares of sources and profiles. |
+| Replay, pilot | The chosen checkpoint over the same 2,198 rollouts: τ(4) of 2.756 on eval (G greedy 2.847, A 2.665) and 2.687 on transfer (2.761, 2.612). |
+| G3 (a) | Against stock: +1.42% on eval (95% interval 1.25 to 1.60, resampling rollouts, both drafts on the same ones) and +0.44% on transfer (0.07 to 0.81). On the 898 eval rollouts that selected no checkpoint: +1.40%. The gate wants +10% and +5%. **Fails.** |
+| G3 (b) | 1.914× the no-draft speed at 4 drafted tokens: 20.9 tokens/s (G, greedy) and 19.6 (A) against 10.57. The gate wants 1.2×. **Passes**, as the stock draft does at 1.887×. Against the decode step as found (92.3 ms) both are 2.5% lower. Rollback is taken as free; 1.2× holds up to 80 ms of it a pass. |
+| G3 (c) | No doubling adds 1.5%, so `suggested_tokens` is the pilot's own 2,139,524: by the plan's rule, more data is not worth recording. At the measured slope 20M tokens would add about 1%. |
+| Trainer, released | Its 87 files (14 GB) matched its manifest here; destroyed at 10:15 on the 27th after 5.6 h: $2.13. |
+
+It found and fixed:
+- **The teacher's download hung.** That host's link stalls single connections: one gave 2.5 MB/s, 128 together
+  72 MB/s, and `hf download` sat at 57 of 119 GB with all its connections stuck and no error. `infra/fetch.sh` now
+  downloads the GGUFs in 32 MiB ranges over 128 connections, takes a stalled range again, resumes, and gives a file
+  its name only when its sha256 is the repo's; the bootstrap uses it. vast.ai listed that machine at 622 Mbit/s down.
+- **vast.ai's offer search answers with a sample**: 64 offers a call, a different 64 each time (338 distinct ones in
+  ten calls). `rent`'s cheapest offer is the cheapest of one sample, and a machine seen a minute ago is missing from
+  the next call. `MACHINE=<machine_id> infra/vast.sh rent ...` asks for one machine, which the search answers every
+  time; the trainer was rented that way.
+- **`draftkit project --out`** stopped when its directory did not exist; it makes it now.
+
+Found, for the stages ahead:
+- **More slots do not help the teacher.** Its four GPUs take turns (`-sm layer`), each 16 to 23% busy while it
+  records, so its 135 to 155 tokens/s is one stream of layers: 20M tokens would take 37 hours on this machine,
+  about $72.
+- **The recorder looks at its budget between shards.** Asked for 2e6 train tokens it wrote 2.14M: one more shard of
+  500 rollouts, half an hour.
+- **A faster card does not train faster.** 3,100 positions/s on the RTX PRO 4500, as on the rehearsal's A6000, with
+  the GPU 100% busy. transformers reports that `causal_conv1d` is not installed and runs its reference
+  implementation. The first micro-batch of each batch size takes 3 to 27 s more, once a process. 24 GB is enough.
+- **The learning rate decides, the loss does not, and the best rate is the lowest one tried.** The four losses at 2e-5
+  end within 0.4% of each other. From the first half of the first epoch to the second, on text the model has not
+  seen, the training loss falls 5% at 1e-5 and 2% at 2e-5 and rises 4% at 5e-5, which loses 4% of τ(4) in its first
+  30 steps and ends 1.8% under stock. Nothing under 1e-5 was run.
+- **Training memorises.** The training loss drops when an epoch brings the same text again (mix at 1e-5: 0.56, 0.44,
+  0.37 by epoch) while the selection score stays within 0.5%. An eighth of the data gives 0.6% after 8 steps; all of
+  it gives 1.4%.
+- **The gain is in thinking texts and in rules B and C, which the primary score leaves out.** τ(4), tuned over stock:
+
+  | | greedy, G | default, A | default, B | default, C | thinking, A | thinking, B | thinking, C |
+  |---|---|---|---|---|---|---|---|
+  | eval | +1.6% | +1.3% | +4.0% | +3.6% | +5.9% | +8.2% | +9.3% |
+  | transfer | +0.3% | +0.6% | +3.5% | +3.2% | +6.9% | +9.3% | +10.3% |
+
+  With the stock draft rule A leads C on the default profile (2.631 and 2.552 on eval); with the tuned one they are
+  close (2.665 and 2.645), and on thinking texts C leads (2.631 against A's 2.588).
+- **A pull removes every verification mark**, so the trainer's pull removed `VERIFIED.teacher`. The teacher's check is
+  in `release-teacher.log`, and both manifests were checked again at the end.
+- **The head's decode compute has two values.** 12.7 ms in most sessions, 6.1 ms in 3 of 17, for the same 12 layers
+  and request; the decode step is then 86 to 89 ms. The projection uses the slower, usual one.
+- **Pass time jumps between 8 and 9 rows** (129 to 151 ms), all of it compute.
+- **The log-probs move under batching more than the 4B's did.** The eval split's raw check found one of 180 pairs
+  1.16 apart between two calls with the same prompt (slope 0.993, so no temperature is applied).
+- **The bridge now runs a build of splitmeshai's main** (ffdeba0): `deploy.sh` builds what is checked out, and the
+  binary of 21 November came from 2d4549c with uncommitted changes. Git shows no Go change between them. The old
+  binary is in `runs/flash-1/`. The unit's flags are as they were. The four consumers' keys stay in its
+  `authorized_keys`; their machines are destroyed.
+
 ## Where this differs from the plan, and what it found
 
 - **G4's quantisation bar.** The plan wants Q4_K_M within 1 point of bf16 on the top token, else Q8_0. On the stock
@@ -252,5 +341,5 @@ size, and level 3 on the real mesh.
 - **One machine can go before the run ends.** `infra/collect.sh verify $RUN <role>` checks that instance's manifest
   and checksums without the run's inventory, and `infra/vast.sh destroy $RUN <role>` then removes it alone.
 
-Decisions left to you are those of section 11: where the draft lives in public, your own prompts, the full size,
-the acceptance rule the mesh builds, and the vLLM fast path.
+Decisions left to you: the go or no-go after G3, and those of section 11: where the draft lives in public, your own
+prompts, the full size, the acceptance rule the mesh builds, and the vLLM fast path.

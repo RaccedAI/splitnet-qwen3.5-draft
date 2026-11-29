@@ -6,6 +6,8 @@
 #                                     and the role's share of the run's estimate, asks, rents, attaches the key, ships
 #                                     this checkout, the run's manifest and the target's tokenizer, starts the bootstrap.
 #                                     MAX_DPH=<$/h> leaves out dearer offers: a price agreed to before (offers last minutes)
+#                                     MACHINE=<machine_id> asks for that machine alone: a faster card can cost less in all,
+#                                     and the search answers with a different 64 offers each call, so "cheapest" varies
 #   infra/vast.sh list [run]          id, label, GPU, price, status, ssh command (no run: everything on the account)
 #   infra/vast.sh hosts <run>         "role host port" per instance, for sync_pull.sh and collect.sh
 #   infra/vast.sh ssh <run> <role> [command...]
@@ -81,6 +83,7 @@ rent() {
   [ -f "runs/$run/manifest/prompts.jsonl" ] || [ "$r" = rehearsal ] ||  # the rehearsal can build its own (rehearse.sh)
     die "no runs/$run/manifest/prompts.jsonl: build the prompt manifest first"
   [ "$r" = rehearsal ] || [ -f "$tdir/tokenizer.json" ] || die "no tokenizer in $tdir: set TARGET_MODEL_DIR"
+  [ -z "${MACHINE:-}" ] || Q="{\"machine_id\": {\"eq\": $MACHINE}, ${Q#\{}"
   offers=$(vast POST /v0/bundles/ -d "$Q" | jq -c --argjson max "${MAX_DPH:-1e9}" \
     "[.offers[] | select(.verification != \"deverified\" and ($T) and .dph_total <= \$max)] | sort_by(.dph_total) | .[]")
   [ -n "$offers" ] || die "no $r offer fits right now${MAX_DPH:+ at \$$MAX_DPH/h or less} (filters: $Q; $T)"

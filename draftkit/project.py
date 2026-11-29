@@ -57,6 +57,7 @@ def project(replay_dir, mesh_dir, rollback_ms=0.0, gmax=9, split="eval", out=Non
         res["g3b_speed"] = round(sum(b["speed"] for b in tuned) / len(tuned), 3)
         res["g3b"] = res["g3b_speed"] >= 1.2
     out = Path(out or mesh_dir)
+    out.mkdir(parents=True, exist_ok=True)
     with open(out / "project.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()

@@ -45,7 +45,8 @@ has 1.89% on eval.
 6. **More of the same data adds 0.3% a doubling.** With every size given the same 952 steps, the three doublings
    from 0.28M to 2.14M tokens added −0.01%, +0.32% and +0.33% on eval. The kit's rule for G3 (c) asks for 1.5% and
    suggests recording nothing more. At that slope the 4M tokens the review priced at about $20 would add half a
-   percent. On thinking text the last doubling added nothing.
+   percent, and ten times the data, 21.4M tokens, projects to +2.6% to +3.0% on eval. On thinking text the last
+   doubling added nothing.
 7. **The second epoch memorises.** At the chosen rate the training loss is 13.6% lower on the second pass, on text
    seen once before, and the same loss on unseen text does not move. What the second pass does is sharpen the
    draft: KL gives back a point and total variation falls another 1.5. Rule C reads that as 0.3 points, rules G and
@@ -147,6 +148,43 @@ One RTX 5000 Ada (32 GB) in Florida at $0.416 an hour. Times are CET, on 29 Nove
 
 Of one configuration, training is about 26 minutes at 2,700 loss positions a second and the 11 evaluations are a
 minute each.
+
+### 1.4 The data it trained on
+
+The train set is the first 4,000 rollouts of run flash-1's train manifest. A rollout is a prompt from a public
+dataset and the reply the target wrote to it: Qwen3.8-Flash-Next as its Q4_K_M file under llama.cpp, up to 1,024
+written tokens. Only the first user turn comes from the dataset; the datasets' own answers are not used. For every
+written token the recording holds the target's 40 most likely tokens with their log-probabilities before sampling,
+and the loss sets the draft's distribution against them at that position. The prompt is context and carries no loss.
+
+In all there are 2,139,524 written tokens, a median of 431 a rollout. 988 rollouts (24.7%) ran into the 1,024 limit,
+and they hold 47% of the tokens. The prompts are short, a median of 85 tokens.
+
+By prompt source, each pinned to a revision in [`configs/prompts.yaml`](../../configs/prompts.yaml):
+
+| source | what the prompt is | rollouts | share | written tokens | share | tokens a rollout | ran into the limit |
+|---|---|---|---|---|---|---|---|
+| `ultrachat` | UltraChat 200k: the first user turn of a conversation | 771 | 19.3% | 559,261 | 26.1% | 725 | 49.9% |
+| `magicoder` | Magicoder OSS-Instruct 75K: a coding problem | 1,065 | 26.6% | 522,249 | 24.4% | 490 | 20.7% |
+| `oasst2` | OpenAssistant oasst2: the first message of a conversation | 544 | 13.6% | 405,323 | 18.9% | 745 | 43.2% |
+| `aya` | Aya: a prompt in a language other than English | 529 | 13.2% | 270,037 | 12.6% | 510 | 18.9% |
+| `dolly` | Dolly 15k: an instruction, with its context where it has one | 499 | 12.5% | 202,608 | 9.5% | 406 | 8.8% |
+| `gsm8k` | GSM8K: a maths word problem | 592 | 14.8% | 180,046 | 8.4% | 304 | 0.7% |
+
+Chat and instructions are a little over half of the tokens, code a quarter. By the sampler setting the reply was
+written with:
+
+| profile | sampler | rollouts | share | written tokens | share | tokens a rollout | ran into the limit |
+|---|---|---|---|---|---|---|---|
+| `mesh-default` | the mesh's default: temperature 1.0, top-p 0.95, top-k 20 | 2,359 | 59.0% | 1,195,416 | 55.9% | 507 | 22.1% |
+| `thinking` | the same with thinking on, at low, medium or xhigh effort | 798 | 20.0% | 528,082 | 24.7% | 662 | 37.5% |
+| `greedy` | temperature 0 | 428 | 10.7% | 214,493 | 10.0% | 501 | 18.9% |
+| `card-instruct` | the model card's: temperature 0.7, top-p 0.8, top-k 20 | 415 | 10.4% | 201,533 | 9.4% | 486 | 21.0% |
+
+Two sets are held out. Eval is 599 other prompts of the same six sources, written under the four settings: 1,654
+rollouts and 851,887 tokens. Transfer is 200 CNN/DailyMail articles with an instruction to summarise them, a seventh
+source that training never sees: 544 rollouts and 158,460 tokens. The sizes of the learning curve are the first 500,
+1,000 and 2,000 train rollouts (section 7).
 
 ## 2. The gate
 
@@ -516,6 +554,28 @@ run of 20M tokens is 3.2 doublings and about 1%, the figure the first pilot's RE
 The 1.02B tokens of NVIDIA's recipe are 8.9 doublings: 2.9%, if a slope measured over three doublings held for
 nine, which nothing here can show.
 
+**Ten times the data.** 21.4M tokens are 3.3 doublings from here. Two slopes bound the projection: the mean of the
+last two doublings, 0.32%, and a line through all four sizes, 0.23% a doubling.
+
+| | stock draft | now, 2.14M tokens | ten times, 21.4M tokens, projected | gate |
+|---|---|---|---|---|
+| tokens per pass, eval | 2.717 | 2.768 | 2.789 to 2.798 | 2.989 |
+| gain on eval | | +1.85% | +2.63% to +2.96% | +10% |
+| gain on transfer | | +0.95% | +1.54% to +1.72% | +5% |
+| gain on eval, read under rule C | | +2.57% | +3.21% | |
+| speed against no draft | 1.89× | 1.92× | 1.94× | 1.2× |
+
+The projection reaches past the measurements in two ways. No size above 2.14M tokens was trained, and the slope
+rests on three doublings of which the first added nothing. And every size ran 952 steps, which read 4.27M tokens:
+21.4M tokens take five times the steps to be read once, and no run here had more steps on fresh text. The nearest
+evidence agrees with the slope: inside the full run's first pass each doubling of the text seen added 0.22 and 0.32
+points (above).
+
+Recording the other 19.3M tokens is 36 hours of the first pilot's teacher, about $67 at the review's price for
+recording and before bring-up. The train manifest already holds the prompts: 47,986 lines, of which 4,000 are
+recorded. At the steeper slope the gate's +10% is 24 doublings from the present size. `lk-served` ran only on the
+full set and has no curve, so the best checkpoint of the run cannot be projected this way.
+
 ## 8. Speed on the ring
 
 No ring was rented. The projection takes what run flash-1 measured on its four V100s: a pass of 1 to 10 rows took
@@ -610,6 +670,8 @@ writes.
 | `gains` | the same by profile and rule, with the ceiling, the share of the distance closed and the positions fixed and broken under G and A |
 | `versus` | one checkpoint against another on the same rollouts: every arm against the chosen one, a second order of the data against the first, each size of data against the size below it, this run's stock replay against the first pilot's, and this run's checkpoints against the first pilot's |
 | `curve_mix` | each size of the learning curve by profile |
+| `trainset`, `heldout` | the train rollouts by prompt source and sampler setting, with those that ran into the limit, and the train manifest's size; the eval and transfer rollouts by profile |
+| `tenfold` | the learning curve carried to ten times the train tokens |
 | `projection` | every replayed checkpoint on the first pilot's ring times (`draftkit project`) |
 | `flash1` | the first pilot's gains on the same rollouts, from its own replays |
 | `machines` | the rental, when the work ended, the idle hours, the files that came home, the GPU's memory and load |
@@ -620,6 +682,13 @@ score averages its two parts, greedy text under G and the default sampler under 
 97.5th percentile over 2,000 resamples of the rollouts, drawn within each part, the same draw for both drafts.
 
 **The ceiling** is the replay of a draft that proposes the target's recorded top token at every position.
+
+**The projection to ten times the data.** With r the chosen configuration's τ(4) over the stock draft's at the
+present size, the projected ratio is r × (1 + s)^log2(10) for two slopes s. One is the mean of the last two
+doublings, each a size against the size below it on the same rollouts. The other is the slope of a least-squares
+line through log2 r of the four sizes against log2 of their tokens. Tokens per pass and the speed of G3 (b) are
+scaled by the same ratio, which holds while the best draft length stays at 4. The hours and price of recording
+scale the review's 7.4 hours and $14 for 4M tokens. The doublings to the gate are log(1.10 / r) over log(1 + s).
 
 **Selection rollouts** are the first 400 greedy and the first 400 default-sampler eval rollouts in shard order, as
 `draftkit/train.py` takes them.
@@ -635,5 +704,5 @@ from its replays, are the README's: +1.42% on eval and +0.44% on transfer. The t
 equals the teacher's manifest of run flash-1 by sha256. The machine's 172 files matched its own manifest by sha256
 before it was destroyed (`infra/collect.sh verify flash-2 trainer`).
 
-The page's source is [`page/index.html`](page/index.html). Its numbers are the datasets, and each one shows this
-script under Sources.
+The page's source is [`page/index.html`](page/index.html). Its numbers are the datasets, and each one shows under
+Sources this script as it was when the dataset was written.

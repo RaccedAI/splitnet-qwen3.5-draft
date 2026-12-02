@@ -3,8 +3,8 @@
 writes reports/flash-2/data.json (everything, nested) and reports/flash-2/page/data/<name>.json (the page's datasets:
 rows, and this script as their meta). It reads <run>/trainer (the sweep's logs and results, each replay's accepts per
 position, the rollouts), <run>/manifest/offers.jsonl and <run>/gpu.csv, run flash-1's ring measurements for the
-projection and flash-1's own gains for the comparison. It changes nothing under runs/ but <run>/mesh/project.*, which
-draftkit project writes.
+projection, its prompt manifest for the train prompts not yet recorded and its own gains for the comparison. It changes
+nothing under runs/ but <run>/mesh/project.*, which draftkit project writes.
 
 trainer/train is the kit's sweep (infra/pilot.sh trainer). trainer/train-below holds the rates run after it, below the
 sweep's lowest, through the same code (trainer/extras.sh): they are rows like the others, marked in_sweep false.
@@ -30,6 +30,7 @@ R, OUT = RUN / "trainer", Path(sys.argv[2] if len(sys.argv) > 2 else Path(__file
 PROFILES = ("greedy", "mesh-default", "card-instruct", "thinking")
 KINDS = ["rate", "embeddings", "seed", "served", "select", "curve"]
 BOOT = 2000
+REVIEW = {"tokens": 4e6, "hours": 7.4, "dollars": 14}  # recording more, as reports/flash-1/training-review.md prices it in 3.2
 pct = lambda x: 100 * x
 
 
@@ -186,7 +187,10 @@ def main():
     rows = shards.load(shards.paths(R / "rollouts", ["eval", "transfer"]),
                        columns=["sample_id", "split", "profile", "gen_ids", "top_ids"])
     meta = {r["sample_id"]: r for r in rows}
-    chose = {r["sample_id"] for p in ("greedy", "mesh-default")
+    data["heldout"] = [{"split": s, "prompts": len({r["sample_id"].rsplit("/", 1)[0] for r in xs}), "rollouts": len(xs),
+                        "tokens": int(sum(len(r["gen_ids"]) for r in xs)), **{p: sum(r["profile"] == p for r in xs) for p in PROFILES}}
+                       for s in ("eval", "transfer") for xs in [[r for r in rows if r["split"] == s]]]
+    chose ={r["sample_id"] for p in ("greedy", "mesh-default")
              for r in [x for x in rows if x["split"] == "eval" and x["profile"] == p][:summary["selection_rollouts"] // 2]}
     oracle = {}
     for rule in "GA":
@@ -253,10 +257,20 @@ def main():
             versus(name, arms[name], "flash-1 pilot", F["pilot"])
     data |= {"primary": primary_rows, "gains": gain_rows, "versus": versus_rows}
     # each size of the learning curve is the first rollouts of the train split in manifest order: its mix of profiles
-    train = shards.load(shards.paths(R / "rollouts", ["train"]), columns=["profile", "gen_ids"])
+    train = shards.load(shards.paths(R / "rollouts", ["train"]), columns=["source", "profile", "stop", "prompt_ids", "gen_ids"])
     data["curve_mix"] = [{"run": c["name"], "rollouts": c["rollouts"], "tokens": c["tokens"],
                           **{p: pct(sum(len(r["gen_ids"]) for r in train[:c["rollouts"]] if r["profile"] == p) / c["tokens"])
                              for p in PROFILES}} for c in sizes]
+    # what the draft trained on: the train rollouts by prompt source and sampler setting. A rollout whose stop is
+    # "limit" ran into the recording's cap on written tokens
+    n, cut = np.array([len(r["gen_ids"]) for r in train]), np.array([r["stop"] == "limit" for r in train])
+    train_rows = [{"source": s, "profile": p, "rollouts": int(m.sum()), "tokens": int(n[m].sum()),
+                   "limit_rollouts": int((m & cut).sum()), "limit_tokens": int(n[m & cut].sum())}
+                  for s, p in sorted({(r["source"], r["profile"]) for r in train})
+                  for m in [np.array([(r["source"], r["profile"]) == (s, p) for r in train])]]
+    data["trainset"] = {"rows": train_rows, "median_tokens": float(np.median(n)), "max_tokens": int(n.max()),
+                        "median_prompt_tokens": float(np.median([len(r["prompt_ids"]) for r in train])),
+                        "manifest_rollouts": sum(json.loads(x)["split"] == "train" for x in open("runs/flash-1/manifest/prompts.jsonl"))}
 
     tau_rows = []
     for p in sorted((R / "replay").glob("*/tau.csv")):
@@ -277,6 +291,37 @@ def main():
             "measured_in": "run flash-1, 2026-11-26", "g3b_speed": pr.get("g3b_speed")}
     data |= {"projection": {"ring": ring, "best": {(k.replace("pilot ", best + " ")): {x: v[x] for x in ("gamma", "tau", "tokens_per_s", "speed")}
                                                   for k, v in pr["best"].items()}}, "ring_times_ms": mesh["T_ring_ms"]}
+
+    # ten times the train tokens, carried from the learning curve. A doubling multiplies tokens per pass by 1 + slope:
+    # the mean of the last two doublings, each size against the size below it on the same rollouts, or a line through
+    # every size. The projection lies between the two. No size above the present one was trained and every size had
+    # the same number of steps, so it reaches past what was measured in data and in steps
+    def tenfold(split, rule):
+        r = np.array([1 + next(x["gain_pct"] for x in primary_rows
+                               if (x["arm"], x["split"], x["rule"]) == (c["name"], split, rule)) / 100 for c in sizes])
+        steps = {(b["name"], a["name"]) for a, b in zip(sizes[-3:], sizes[-2:])}
+        last = float(np.mean([v["difference_pct"] for v in versus_rows
+                              if (v["arm"], v["against"]) in steps and (v["split"], v["rule"]) == (split, rule)]))
+        fit = float(pct(2 ** np.polyfit(np.log2([c["tokens"] for c in sizes]), np.log2(r), 1)[0] - 1))
+        lo, hi = sorted(float(pct(r[-1] * (1 + s / 100) ** np.log2(10) - 1)) for s in (last, fit))
+        return {"now": float(pct(r[-1] - 1)), "lo": lo, "hi": hi, "slope_last_pct": last, "slope_fit_pct": fit}
+    e = tenfold("eval", "A")
+    tau = next(x for x in primary_rows if (x["arm"], x["split"], x["rule"]) == (best, "eval", "A"))
+    speed = lambda a: float(np.mean([pr["best"][f"{a} {k}"]["speed"] for k in ("greedy/G", "mesh-default/A")]))  # as G3 (b)
+    grown = lambda v, g: v * (1 + g / 100) / (1 + e["now"] / 100)  # what moves with tokens per pass on eval
+    tokens, more = by[best]["tokens"], 9 * by[best]["tokens"]
+    ten_rows = [{"key": "tokens", "measure": "Train tokens", "unit": "tokens", "now": tokens, "lo": 10 * tokens, "hi": 10 * tokens,
+                 "more_tokens": more, "record_hours": more / REVIEW["tokens"] * REVIEW["hours"],
+                 "record_dollars": more / REVIEW["tokens"] * REVIEW["dollars"]},
+                {"key": "tau", "measure": "Tokens per pass on eval", "unit": "tau", "stock": tau["stock"], "now": tau["tuned"],
+                 "lo": grown(tau["tuned"], e["lo"]), "hi": grown(tau["tuned"], e["hi"])},
+                {"key": "eval", "measure": "Gain on eval", "unit": "pct", **e},
+                {"key": "transfer", "measure": "Gain on transfer", "unit": "pct", **tenfold("transfer", "A")},
+                {"key": "eval_c", "measure": "Gain on eval, read under rule C", "unit": "pct", **tenfold("eval", "C")},
+                {"key": "speed", "measure": "Speed against no draft", "unit": "x", "stock": speed("stock"), "now": speed("pilot"),
+                 "lo": grown(speed("pilot"), e["lo"]), "hi": grown(speed("pilot"), e["hi"])}]
+    blank = dict.fromkeys(("stock", "now", "lo", "hi", "slope_last_pct", "slope_fit_pct", "more_tokens", "record_hours", "record_dollars"))
+    data["tenfold"] = [{"key": r["key"], "measure": r["measure"], "unit": r["unit"], **blank, **r} for r in ten_rows]
 
     # flash-1's pilot against its own stock replay, the same rollouts
     f1 = [{"split": x["split"], "profile": x["profile"], "rule": x["rule"], "rollouts": x["rollouts"], "stock": x["stock"],
@@ -331,6 +376,9 @@ def main():
     dataset("ring_summary", [ring], "runs/flash-1/mesh/summary.json")
     dataset("machines", machines, f"{RUN}/manifest/offers.jsonl; {RUN}/gpu.csv; {R}/MANIFEST.sha256")
     dataset("flash1", f1, "reports/flash-1/review/out/rule_gains.json; runs/flash-1/trainer/replay/stock and pilot")
+    dataset("trainset", train_rows, f"{R}/rollouts/train")
+    dataset("tenfold", data["tenfold"], f"{rep}; {src}; runs/flash-1/mesh/summary.json; the hours and price of recording "
+            "from reports/flash-1/training-review.md, section 3.2")
     print(f"wrote {OUT / 'data.json'} and {len(list((OUT / 'page/data').glob('*.json')))} datasets: "
           f"{len(configs)} configurations, {len(arms)} replays against stock, chosen {best}")
 

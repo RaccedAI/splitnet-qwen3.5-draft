@@ -8371,6 +8371,28 @@
   "lowest_lr": 2e-06,
   "highest_lr": 1.6e-05
  },
+ "heldout": [
+  {
+   "split": "eval",
+   "prompts": 599,
+   "rollouts": 1654,
+   "tokens": 851887,
+   "greedy": 599,
+   "mesh-default": 599,
+   "card-instruct": 226,
+   "thinking": 230
+  },
+  {
+   "split": "transfer",
+   "prompts": 200,
+   "rollouts": 544,
+   "tokens": 158460,
+   "greedy": 200,
+   "mesh-default": 200,
+   "card-instruct": 74,
+   "thinking": 70
+  }
+ ],
  "primary": [
   {
    "arm": "kl-served",
@@ -16143,6 +16165,206 @@
    "thinking": 24.682219035635963
   }
  ],
+ "trainset": {
+  "rows": [
+   {
+    "source": "aya",
+    "profile": "card-instruct",
+    "rollouts": 49,
+    "tokens": 19422,
+    "limit_rollouts": 1,
+    "limit_tokens": 1024
+   },
+   {
+    "source": "aya",
+    "profile": "greedy",
+    "rollouts": 54,
+    "tokens": 24114,
+    "limit_rollouts": 7,
+    "limit_tokens": 7168
+   },
+   {
+    "source": "aya",
+    "profile": "mesh-default",
+    "rollouts": 323,
+    "tokens": 157376,
+    "limit_rollouts": 62,
+    "limit_tokens": 63488
+   },
+   {
+    "source": "aya",
+    "profile": "thinking",
+    "rollouts": 103,
+    "tokens": 69125,
+    "limit_rollouts": 30,
+    "limit_tokens": 30720
+   },
+   {
+    "source": "dolly",
+    "profile": "card-instruct",
+    "rollouts": 50,
+    "tokens": 18217,
+    "limit_rollouts": 5,
+    "limit_tokens": 5120
+   },
+   {
+    "source": "dolly",
+    "profile": "greedy",
+    "rollouts": 51,
+    "tokens": 23437,
+    "limit_rollouts": 4,
+    "limit_tokens": 4096
+   },
+   {
+    "source": "dolly",
+    "profile": "mesh-default",
+    "rollouts": 283,
+    "tokens": 112377,
+    "limit_rollouts": 23,
+    "limit_tokens": 23552
+   },
+   {
+    "source": "dolly",
+    "profile": "thinking",
+    "rollouts": 115,
+    "tokens": 48577,
+    "limit_rollouts": 12,
+    "limit_tokens": 12288
+   },
+   {
+    "source": "gsm8k",
+    "profile": "card-instruct",
+    "rollouts": 69,
+    "tokens": 22727,
+    "limit_rollouts": 1,
+    "limit_tokens": 1024
+   },
+   {
+    "source": "gsm8k",
+    "profile": "greedy",
+    "rollouts": 79,
+    "tokens": 26459,
+    "limit_rollouts": 1,
+    "limit_tokens": 1024
+   },
+   {
+    "source": "gsm8k",
+    "profile": "mesh-default",
+    "rollouts": 325,
+    "tokens": 99344,
+    "limit_rollouts": 1,
+    "limit_tokens": 1024
+   },
+   {
+    "source": "gsm8k",
+    "profile": "thinking",
+    "rollouts": 119,
+    "tokens": 31516,
+    "limit_rollouts": 1,
+    "limit_tokens": 1024
+   },
+   {
+    "source": "magicoder",
+    "profile": "card-instruct",
+    "rollouts": 114,
+    "tokens": 41060,
+    "limit_rollouts": 12,
+    "limit_tokens": 12288
+   },
+   {
+    "source": "magicoder",
+    "profile": "greedy",
+    "rollouts": 114,
+    "tokens": 47160,
+    "limit_rollouts": 12,
+    "limit_tokens": 12288
+   },
+   {
+    "source": "magicoder",
+    "profile": "mesh-default",
+    "rollouts": 635,
+    "tokens": 248421,
+    "limit_rollouts": 60,
+    "limit_tokens": 61440
+   },
+   {
+    "source": "magicoder",
+    "profile": "thinking",
+    "rollouts": 202,
+    "tokens": 185608,
+    "limit_rollouts": 136,
+    "limit_tokens": 139264
+   },
+   {
+    "source": "oasst2",
+    "profile": "card-instruct",
+    "rollouts": 49,
+    "tokens": 36758,
+    "limit_rollouts": 22,
+    "limit_tokens": 22528
+   },
+   {
+    "source": "oasst2",
+    "profile": "greedy",
+    "rollouts": 67,
+    "tokens": 51611,
+    "limit_rollouts": 29,
+    "limit_tokens": 29696
+   },
+   {
+    "source": "oasst2",
+    "profile": "mesh-default",
+    "rollouts": 324,
+    "tokens": 243262,
+    "limit_rollouts": 147,
+    "limit_tokens": 150528
+   },
+   {
+    "source": "oasst2",
+    "profile": "thinking",
+    "rollouts": 104,
+    "tokens": 73692,
+    "limit_rollouts": 37,
+    "limit_tokens": 37888
+   },
+   {
+    "source": "ultrachat",
+    "profile": "card-instruct",
+    "rollouts": 84,
+    "tokens": 63349,
+    "limit_rollouts": 46,
+    "limit_tokens": 47104
+   },
+   {
+    "source": "ultrachat",
+    "profile": "greedy",
+    "rollouts": 63,
+    "tokens": 41712,
+    "limit_rollouts": 28,
+    "limit_tokens": 28672
+   },
+   {
+    "source": "ultrachat",
+    "profile": "mesh-default",
+    "rollouts": 469,
+    "tokens": 334636,
+    "limit_rollouts": 228,
+    "limit_tokens": 233472
+   },
+   {
+    "source": "ultrachat",
+    "profile": "thinking",
+    "rollouts": 155,
+    "tokens": 119564,
+    "limit_rollouts": 83,
+    "limit_tokens": 84992
+   }
+  ],
+  "median_tokens": 431.0,
+  "max_tokens": 1024,
+  "median_prompt_tokens": 85.0,
+  "manifest_rollouts": 47986
+ },
  "projection": {
   "ring": {
    "no_draft_ms": 94.635,
@@ -17068,6 +17290,92 @@
   "7": 123.917,
   "9": 151.287
  },
+ "tenfold": [
+  {
+   "key": "tokens",
+   "measure": "Train tokens",
+   "unit": "tokens",
+   "stock": null,
+   "now": 2139524,
+   "lo": 21395240,
+   "hi": 21395240,
+   "slope_last_pct": null,
+   "slope_fit_pct": null,
+   "more_tokens": 19255716,
+   "record_hours": 35.6230746,
+   "record_dollars": 67.395006
+  },
+  {
+   "key": "tau",
+   "measure": "Tokens per pass on eval",
+   "unit": "tau",
+   "stock": 2.717248530028335,
+   "now": 2.7676452566815906,
+   "lo": 2.788805689288273,
+   "hi": 2.797592225614656,
+   "slope_last_pct": null,
+   "slope_fit_pct": null,
+   "more_tokens": null,
+   "record_hours": null,
+   "record_dollars": null
+  },
+  {
+   "key": "eval",
+   "measure": "Gain on eval",
+   "unit": "pct",
+   "stock": null,
+   "now": 1.854696988380744,
+   "lo": 2.633441824299809,
+   "hi": 2.956803350832371,
+   "slope_last_pct": 0.32450158753274394,
+   "slope_fit_pct": 0.22954450385901382,
+   "more_tokens": null,
+   "record_hours": null,
+   "record_dollars": null
+  },
+  {
+   "key": "transfer",
+   "measure": "Gain on transfer",
+   "unit": "pct",
+   "stock": null,
+   "now": 0.9508106492664536,
+   "lo": 1.541084986438701,
+   "hi": 1.7235547240575855,
+   "slope_last_pct": 0.17565819360253476,
+   "slope_fit_pct": 0.2298144291397186,
+   "more_tokens": null,
+   "record_hours": null,
+   "record_dollars": null
+  },
+  {
+   "key": "eval_c",
+   "measure": "Gain on eval, read under rule C",
+   "unit": "pct",
+   "stock": null,
+   "now": 2.5684763190654714,
+   "lo": 3.2055575290683924,
+   "hi": 3.213423722299358,
+   "slope_last_pct": 0.18887223698138556,
+   "slope_fit_pct": 0.1865736060078449,
+   "more_tokens": null,
+   "record_hours": null,
+   "record_dollars": null
+  },
+  {
+   "key": "speed",
+   "measure": "Speed against no draft",
+   "unit": "x",
+   "stock": 1.887,
+   "now": 1.9220000000000002,
+   "lo": 1.9366949293345521,
+   "hi": 1.9427967672700817,
+   "slope_last_pct": null,
+   "slope_fit_pct": null,
+   "more_tokens": null,
+   "record_hours": null,
+   "record_dollars": null
+  }
+ ],
  "flash1": [
   {
    "split": "eval",

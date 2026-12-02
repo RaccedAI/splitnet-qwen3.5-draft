@@ -94,7 +94,7 @@
 
   <section class="pl-sec" id="gate-a">
     <h2 id="gate-a-heading">Tuned against stock, and what the gate wants</h2>
-    <p>The primary score is tokens per pass at 4 drafted tokens, τ(4), averaged over rule G on greedy text and rule A at the mesh's default sampler. Tuned is the checkpoint the sweep chose, <code data-draw="chosen-ckpt" data-source="sweep_summary" data-field="checkpoint" data-row="0" class="dash-skeleton">—</code>, replayed over every eval and transfer rollout. Whiskers are 95% intervals from resampling rollouts, with both drafts scored on the same ones. On the <b data-draw="unseen-n" data-source="unseen" data-field="rollouts" data-where="set=unseen" class="dash-skeleton">—</b> eval rollouts that chose no checkpoint the gain is <b data-draw="unseen-gain" data-source="unseen" data-field="gain_pct" data-where="set=unseen" class="dash-skeleton">—</b>%, so choosing did not flatter it. A draft that always proposed the target's own top token would score <b data-draw="ceiling" data-source="g3a" data-field="ceiling" data-where="split=eval" class="dash-skeleton">—</b> on eval: the gate's +<span data-draw="gate-eval">—</span>% is <b data-draw="gate-share" data-source="g3a" data-field="ceiling" data-where="split=eval" class="dash-skeleton">—</b>% of the distance from the stock draft to that ceiling, and the chosen checkpoint covers <b data-draw="closed" data-source="g3a" data-field="closed_pct" data-where="split=eval" class="dash-skeleton">—</b>% of it. Set against the first pilot's checkpoint on the same rollouts, this one yields <b data-draw="first-eval" data-source="against_first" data-field="difference_pct" data-where="key=eval/A" class="dash-skeleton">—</b>% more on eval, with an interval of <span data-draw="first-eval-lo" data-source="against_first" data-field="lo_pct" data-where="key=eval/A" class="dash-skeleton">—</span>% to <span data-draw="first-eval-hi" data-source="against_first" data-field="hi_pct" data-where="key=eval/A" class="dash-skeleton">—</span>%, and <b data-draw="first-transfer" data-source="against_first" data-field="difference_pct" data-where="key=transfer/A" class="dash-skeleton">—</b>% on transfer.</p>
+    <p>The primary score is tokens per pass at 4 drafted tokens, τ(4), averaged over rule G on greedy text and rule A at the mesh's default sampler. Tuned is the checkpoint the sweep chose, <code data-draw="chosen-ckpt" data-source="sweep_summary" data-field="checkpoint" data-row="0" class="dash-skeleton">—</code>, replayed over every eval and transfer rollout. Whiskers are 95% intervals from resampling rollouts, with both drafts scored on the same ones. On the <b data-draw="unseen-n" data-source="unseen" data-field="rollouts" data-where="set=unseen" class="dash-skeleton">—</b> eval rollouts that chose no checkpoint the gain is <b data-draw="unseen-gain" data-source="unseen" data-field="gain_pct" data-where="set=unseen" class="dash-skeleton">—</b>%, so choosing did not flatter it. A draft that always proposed the target's own top token would score <b data-draw="ceiling" data-source="g3a" data-field="ceiling" data-where="split=eval" class="dash-skeleton">—</b> on eval: the gate's +<span data-draw="gate-eval">—</span>% is <b data-draw="gate-share" data-source="g3a" data-field="gate_share_pct" data-where="split=eval" class="dash-skeleton">—</b>% of the distance from the stock draft to that ceiling, and the chosen checkpoint covers <b data-draw="closed" data-source="g3a" data-field="closed_pct" data-where="split=eval" class="dash-skeleton">—</b>% of it. Set against the first pilot's checkpoint on the same rollouts, this one yields <b data-draw="first-eval" data-source="against_first" data-field="difference_pct" data-where="key=eval/A" class="dash-skeleton">—</b>% more on eval, with an interval of <span data-draw="first-eval-lo" data-source="against_first" data-field="lo_pct" data-where="key=eval/A" class="dash-skeleton">—</span>% to <span data-draw="first-eval-hi" data-source="against_first" data-field="hi_pct" data-where="key=eval/A" class="dash-skeleton">—</span>%, and <b data-draw="first-transfer" data-source="against_first" data-field="difference_pct" data-where="key=transfer/A" class="dash-skeleton">—</b>% on transfer.</p>
     <ul class="pl-legend" aria-hidden="true">
       <li><span class="pl-key" data-series="0"></span>This pilot</li>
       <li><span class="pl-key"></span>The first pilot, flash-1</li>
@@ -201,14 +201,41 @@
     <div class="pl-chart dash-skeleton" id="loss-chart" data-draw="loss-chart" data-source="loss sweep_summary" style="min-height: 15rem"></div>
   </section>
 
+  <section class="pl-sec" id="trainset">
+    <h2 id="trainset-heading">What the draft trained on</h2>
+    <p>The train set is <b data-draw="ts-rollouts" data-source="train_mix" data-field="rollouts" data-where="by=all" class="dash-skeleton">—</b> rollouts with <b data-draw="ts-tokens" data-source="train_mix" data-field="tokens" data-where="by=all" class="dash-skeleton">—</b> written tokens. A rollout is a prompt from a public dataset and the reply the target wrote to it. Only the first user turn comes from the dataset; the datasets' own answers are not used. For every written token the recording holds the target's 40 most likely tokens with their probabilities, and the loss sets the draft's distribution against them. A reply ends at 1,024 tokens at the latest: <b data-draw="ts-limit" data-source="train_mix" data-field="limit_pct" data-where="by=all" class="dash-skeleton">—</b>% of the rollouts ran into that limit, and they hold <b data-draw="ts-limit-tokens" data-source="train_mix" data-field="limit_tokens_pct" data-where="by=all" class="dash-skeleton">—</b>% of the tokens. The first pilot recorded them all.</p>
+    <p>The prompts come from six sources: UltraChat and OpenAssistant conversations, Magicoder coding problems, Aya prompts in languages other than English, Dolly instructions and GSM8K maths word problems. Each reply was written under one of four sampler settings. Eval holds other prompts of the same six sources, and transfer is news articles to summarise, a seventh source.</p>
+    <div class="pl-panels">
+      <figure class="pl-panel" id="ts-source"><figcaption>Share of the written tokens, by prompt source</figcaption><div class="pl-chart dash-skeleton" data-draw="ts-by-source" data-source="train_mix" style="min-height: 12rem"></div></figure>
+      <figure class="pl-panel" id="ts-profile"><figcaption>Share of the written tokens, by sampler setting</figcaption><div class="pl-chart dash-skeleton" data-draw="ts-by-profile" data-source="train_mix" style="min-height: 9rem"></div></figure>
+    </div>
+    <div class="pl-tablewrap">
+      <table class="pl-table" id="trainset-table" data-source="train_mix" data-row-key="part">
+        <thead><tr>
+          <th data-field="part">Part</th>
+          <th data-field="by">Split by</th>
+          <th data-field="rollouts">Rollouts</th>
+          <th data-field="rollouts_pct">Share of rollouts</th>
+          <th data-field="tokens">Written tokens</th>
+          <th data-field="tokens_pct">Share of tokens</th>
+          <th data-field="mean_tokens">Tokens a rollout</th>
+          <th data-field="limit_pct">Ran into the limit</th>
+        </tr></thead>
+        <tbody data-draw="trainset-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="pl-sec" id="curve">
     <h2 id="curve-heading">The learning curve, at the same number of steps</h2>
     <p>The chosen configuration trained on an eighth, a quarter and half of the train rollouts for as many steps as on all of them, so the curve measures data and not steps. Each point is that run's kept checkpoint on all the greedy and default-sampler eval rollouts. The three doublings added <b data-draw="d1" data-source="curve" data-field="gain_from_half_pct" data-where="fraction=0.25" class="dash-skeleton">—</b>%, <b data-draw="d2" data-source="curve" data-field="gain_from_half_pct" data-where="fraction=0.5" class="dash-skeleton">—</b>% and <b data-draw="d3" data-source="curve" data-field="gain_from_half_pct" data-where="fraction=1" class="dash-skeleton">—</b>% to the primary score. The plan's rule stops where a doubling adds under <b data-draw="gate-c">—</b>%. If the slope of the last two doublings held, <b data-draw="md-slope" data-source="more_data" data-field="slope_pct" data-row="0" class="dash-skeleton">—</b>% each, <span data-draw="md-more-tokens" data-source="more_data" data-field="more_tokens" data-row="0" class="dash-skeleton">—</span> more tokens would add about <b data-draw="md-more" data-source="more_data" data-field="more_pct" data-row="0" class="dash-skeleton">—</b>% and a run of <span data-draw="md-full-tokens" data-source="more_data" data-field="full_tokens" data-row="0" class="dash-skeleton">—</span> tokens about <b data-draw="md-full" data-source="more_data" data-field="full_pct" data-row="0" class="dash-skeleton">—</b>%.</p>
+    <p>Ten times the data, <b data-draw="ten-tokens" data-source="tenfold" data-field="hi" data-where="key=tokens" class="dash-skeleton">—</b> tokens, is 3.3 doublings. At that slope, or at the <b data-draw="ten-slope-fit" data-source="tenfold" data-field="slope_fit_pct" data-where="key=eval" class="dash-skeleton">—</b>% a doubling of a line through all four sizes, the primary gain on eval would be <b data-draw="ten-lo" data-source="tenfold" data-field="lo" data-where="key=eval" class="dash-skeleton">—</b>% to <b data-draw="ten-hi" data-source="tenfold" data-field="hi" data-where="key=eval" class="dash-skeleton">—</b>%, where it is <b data-draw="ten-now" data-source="tenfold" data-field="now" data-where="key=eval" class="dash-skeleton">—</b>% now. At the steeper of the two the gate's +<b data-draw="gate-eval">—</b>% is <b data-draw="ten-gate" data-source="ten_reach" data-field="gate_doublings" data-row="0" class="dash-skeleton">—</b> doublings from the present size. The projection reaches past what was measured: no size above the present one was trained, and every size had <b data-draw="ten-steps" data-source="sweep_summary" data-field="steps" data-row="0" class="dash-skeleton">—</b> steps, which read <b data-draw="ten-read" data-source="ten_reach" data-field="read_tokens" data-row="0" class="dash-skeleton">—</b> tokens, so ten times the data takes about <b data-draw="ten-steps-x" data-source="ten_reach" data-field="steps_times" data-row="0" class="dash-skeleton">—</b> times the steps to be read once. Recording the other <b data-draw="ten-more" data-source="tenfold" data-field="more_tokens" data-where="key=tokens" class="dash-skeleton">—</b> tokens is about <b data-draw="ten-hours" data-source="tenfold" data-field="record_hours" data-where="key=tokens" class="dash-skeleton">—</b> hours of the first pilot's teacher, about $<b data-draw="ten-dollars" data-source="tenfold" data-field="record_dollars" data-where="key=tokens" class="dash-skeleton">—</b> at the price its review gave.</p>
     <ul class="pl-legend" aria-hidden="true">
       <li><span class="pl-key" data-series="0"></span>Primary score, rules G and A</li>
       <li><span class="pl-key" data-series="1"></span>Under rule C</li>
+      <li>Dashed: the slope carried to ten times the data</li>
     </ul>
-    <div class="pl-chart dash-skeleton" id="curve-chart" data-draw="curve-chart" data-source="curve" style="min-height: 17rem"></div>
+    <div class="pl-chart dash-skeleton" id="curve-chart" data-draw="curve-chart" data-source="curve tenfold" style="min-height: 17rem"></div>
     <div class="pl-tablewrap">
       <table class="pl-table" id="curve-table" data-source="curve" data-row-key="run">
         <thead><tr>
@@ -225,6 +252,22 @@
         <tbody data-draw="curve-rows"></tbody>
       </table>
     </div>
+    <figure class="pl-panel" id="tenfold">
+      <figcaption>The present size, ten times the data as projected, and what the gates want</figcaption>
+      <div class="pl-tablewrap">
+        <table class="pl-table" id="tenfold-table" data-source="tenfold" data-row-key="key">
+          <thead><tr>
+            <th data-field="measure">Measure</th>
+            <th data-field="stock">Stock draft</th>
+            <th data-field="now">Now</th>
+            <th data-field="lo">Ten times the data, from</th>
+            <th data-field="hi">to</th>
+            <th>Gate wants</th>
+          </tr></thead>
+          <tbody data-draw="tenfold-rows"></tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
   <section class="pl-sec" id="speed">
@@ -325,7 +368,7 @@
   // ---- worked-out values, each visible in Sources ----
   dash.calc('g3a', {
     title: 'G3 (a): tuned against stock',
-    description: "The chosen checkpoint's primary score over the stock draft's on all eval and transfer rollouts, as percent more with its 95% interval, next to the first pilot's on the same rollouts. The ceiling is the score of a draft that always proposes the target's own top token, and closed_pct the share of the distance from stock to it that the checkpoint covers.",
+    description: "The chosen checkpoint's primary score over the stock draft's on all eval and transfer rollouts, as percent more with its 95% interval, next to the first pilot's on the same rollouts. The ceiling is the score of a draft that always proposes the target's own top token, closed_pct the share of the distance from stock to it that the checkpoint covers, and gate_share_pct the share of it that the gate asks for.",
     inputs: ['primary', 'sweep_summary', 'flash1'],
     fn: (primary, sweep_summary, flash1) => ['eval', 'transfer'].map((split) => {
       const of = (rows, arm, split, rule) => rows.find((r) => r.arm === arm && r.split === split && r.rule === rule) || {};
@@ -333,7 +376,7 @@
       const f = flash1.find((r) => r.profile === 'primary' && r.split === split && r.rule === 'A') || {};
       return {split, rollouts: p.rollouts, stock: p.stock, tuned: p.tuned, gain_pct: p.gain_pct, lo_pct: p.lo_pct, hi_pct: p.hi_pct,
         flash1_gain_pct: f.gain_pct, flash1_lo_pct: f.lo_pct, flash1_hi_pct: f.hi_pct,
-        ceiling: p.ceiling, closed_pct: 100 * (p.tuned - p.stock) / (p.ceiling - p.stock)};
+        ceiling: p.ceiling, closed_pct: 100 * (p.tuned - p.stock) / (p.ceiling - p.stock), gate_share_pct: GATE[split] * p.stock / (p.ceiling - p.stock)};
     }),
   });
   dash.calc('unseen', {
@@ -482,6 +525,30 @@
       return [{slope_pct: slope, tokens: now, more_tokens: MORE, more_pct: slope * Math.log2((now + MORE) / now), full_tokens: FULL, full_pct: slope * Math.log2(FULL / now)}];
     },
   });
+  dash.calc('ten_reach', {
+    title: 'How far ten times the data reaches',
+    description: `From the present size: the doublings to the gate's +${GATE.eval}% on eval at the steeper of the projection's two slopes, the tokens that every size's steps read, and how many times those steps ten times the data takes to be read once.`,
+    inputs: ['tenfold', 'sweep_summary'],
+    fn: (tenfold, sweep_summary) => {
+      const e = tenfold.find((r) => r.key === 'eval'), s = sweep_summary[0], read = s.steps * s.positions_per_step;
+      return [{gate_doublings: Math.log((1 + GATE.eval / 100) / (1 + e.now / 100)) / Math.log(1 + Math.max(e.slope_last_pct, e.slope_fit_pct) / 100),
+        read_tokens: read, steps_times: 10 * s.pilot_tokens / read}];
+    },
+  });
+  dash.calc('train_mix', {
+    title: 'The train rollouts, by prompt source and by sampler setting',
+    description: 'The train rollouts as a whole (by all), by prompt source and by sampler setting: rollouts and written tokens with their shares of the whole, the mean tokens a rollout, and the share of the rollouts that ran into the limit on written tokens with the share of the tokens those hold.',
+    inputs: ['trainset'],
+    fn: (trainset) => {
+      const sum = (rows, f) => rows.reduce((s, r) => s + r[f], 0);
+      const row = (by, part, rows) => ({by, part, rollouts: sum(rows, 'rollouts'), tokens: sum(rows, 'tokens'),
+        rollouts_pct: 100 * sum(rows, 'rollouts') / sum(trainset, 'rollouts'), tokens_pct: 100 * sum(rows, 'tokens') / sum(trainset, 'tokens'),
+        mean_tokens: sum(rows, 'tokens') / sum(rows, 'rollouts'), limit_pct: 100 * sum(rows, 'limit_rollouts') / sum(rows, 'rollouts'),
+        limit_tokens_pct: 100 * sum(rows, 'limit_tokens') / sum(rows, 'tokens')});
+      const group = (by) => [...new Set(trainset.map((r) => r[by]))].map((k) => row(by, k, trainset.filter((r) => r[by] === k))).sort((a, b) => b.tokens - a.tokens);
+      return [...group('source'), ...group('profile'), row('all', 'all', trainset)];
+    },
+  });
   dash.calc('g3b', {
     title: 'G3 (b): projected speed against no draft',
     description: 'Each draft at its best draft length, averaged over rule G on greedy text and rule A at the default sampler, on the pass times the first pilot measured.',
@@ -531,6 +598,9 @@
   const SPLITS = {eval: 'Eval', transfer: 'Transfer'};
   const PROFILES = {greedy: 'Greedy', 'mesh-default': 'Default', 'card-instruct': 'Card', thinking: 'Thinking'};
   const KINDS = {rate: 'Learning rate', embeddings: 'Embeddings', seed: 'Second seed', served: 'Served loss', select: 'Token selection', curve: 'Learning curve'};
+  const PARTS = {source: {ultrachat: 'UltraChat, chat', oasst2: 'OpenAssistant, chat', magicoder: 'Magicoder, code', aya: 'Aya, other languages', dolly: 'Dolly, instructions', gsm8k: 'GSM8K, maths'},
+    profile: {'mesh-default': 'Default sampler', thinking: 'Thinking on', greedy: 'Greedy', 'card-instruct': "Card's sampler"}, all: {all: 'All train rollouts'}};
+  const partName = (r) => (PARTS[r.by] || {})[r.part] || r.part;
   const COMBOS = [['greedy', 'G'], ['mesh-default', 'A'], ['mesh-default', 'B'], ['mesh-default', 'C'],
     ['card-instruct', 'A'], ['card-instruct', 'B'], ['card-instruct', 'C'], ['thinking', 'A'], ['thinking', 'B'], ['thinking', 'C']];
   const combo = (profile, rule) => `${PROFILES[profile] || profile}, rule ${rule}`;
@@ -641,7 +711,7 @@
   value('eval-n', 'g3a', where(split('eval'), 'rollouts'), f0);
   value('ceiling', 'g3a', where(split('eval'), 'ceiling'), f3);
   value('closed', 'g3a', where(split('eval'), 'closed_pct'), f1);
-  value('gate-share', 'g3a', (r) => { const e = r.find(split('eval')) || {}; return GATE.eval * e.stock / (e.ceiling - e.stock); }, f1);
+  value('gate-share', 'g3a', where(split('eval'), 'gate_share_pct'), f1);
   value('unseen-n', 'unseen', where((x) => x.set === 'unseen', 'rollouts'), String);
   value('unseen-gain', 'unseen', where((x) => x.set === 'unseen', 'gain_pct'), sf1);
   const key = (k) => (x) => x.key === k;
@@ -695,6 +765,18 @@
   value('md-full', 'more_data', first('full_pct'), f1);
   value('md-more-tokens', 'more_data', first('more_tokens'), (v) => `${v / 1e6}M`);
   value('md-full-tokens', 'more_data', first('full_tokens'), (v) => `${v / 1e6}M`);
+  [['ten-tokens', 'tokens', 'hi', short], ['ten-more', 'tokens', 'more_tokens', short], ['ten-hours', 'tokens', 'record_hours', f0], ['ten-dollars', 'tokens', 'record_dollars', f0],
+    ['ten-slope-fit', 'eval', 'slope_fit_pct', f2], ['ten-lo', 'eval', 'lo', sf2], ['ten-hi', 'eval', 'hi', sf2], ['ten-now', 'eval', 'now', sf2]]
+    .forEach(([name, k, field, fmt]) => value(name, 'tenfold', where(key(k), field), fmt));
+  value('ten-gate', 'ten_reach', first('gate_doublings'), f0);
+  value('ten-steps', 'sweep_summary', first('steps'), String);
+  value('ten-read', 'ten_reach', first('read_tokens'), short);
+  value('ten-steps-x', 'ten_reach', first('steps_times'), f0);
+  const whole = (x) => x.by === 'all';
+  value('ts-rollouts', 'train_mix', where(whole, 'rollouts'), f0);
+  value('ts-tokens', 'train_mix', where(whole, 'tokens'), short);
+  value('ts-limit', 'train_mix', where(whole, 'limit_pct'), f1);
+  value('ts-limit-tokens', 'train_mix', where(whole, 'limit_tokens_pct'), f0);
   [['sp-stock-a', 'mesh-default/A', 'stock_tokens_per_s'], ['sp-stock-c', 'mesh-default/C', 'stock_tokens_per_s'], ['sp-served-a', 'mesh-default/A', 'served_tokens_per_s'],
     ['sp-served-c', 'mesh-default/C', 'served_tokens_per_s'], ['sp-served-ta', 'thinking/A', 'served_tokens_per_s'], ['sp-served-tc', 'thinking/C', 'served_tokens_per_s']]
     .forEach(([name, k, field]) => value(name, 'best_speed', where(key(k), field), f2));
@@ -1011,41 +1093,91 @@
     }).on('pointerleave', () => { guide.style('opacity', 0); tip.hide(); });
   });
 
-  // ---- the learning curve ----
-  dash.draw('curve-chart', (el) => {
-    const got = begin(el, ['curve'], 'The learning curve');
+  // ---- the train set: one bar a part, its share of the written tokens ----
+  function drawShares(el, group, aria) {
+    const got = begin(el, ['train_mix'], 'The train set');
     if (!got) return;
-    const curve = got[0].filter((p) => p.gain_a_pct != null);
-    const W = Math.max(el.clientWidth, 280), H = 270, m = {t: 22, r: 64, b: 30, l: 44};
-    const x = d3.scaleLog().domain([curve[0].tokens * 0.8, curve[curve.length - 1].tokens * 1.25]).range([m.l, W - m.r]);
-    const all = curve.flatMap((p) => [p.lo_a_pct, p.hi_a_pct, p.lo_c_pct, p.hi_c_pct]);
+    const rows = got[0].filter((r) => r.by === group);
+    const W = Math.max(el.clientWidth, 220), narrow = W < 400, rowH = 28, top = 4, bottom = 26;
+    const left = narrow ? 10 : Math.ceil(Math.max(...rows.map((r) => textWidth(el, partName(r))))) + 12, right = Math.ceil(textWidth(el, '00.0%')) + 12;
+    const band = rowH + (narrow ? 16 : 0), bar = narrow ? 20 : 6, H = top + bottom + rows.length * band;
+    const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.tokens_pct)]).nice().range([left, W - right]);
+    const svg = frame(W, H, aria);
+    svg.append('g').attr('class', 'pl-axis pl-grid').attr('transform', `translate(0,${H - bottom})`)
+      .call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - left - right) / 70))).tickSize(-(H - top - bottom)).tickFormat((v) => `${v}%`));
+    const row = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r, i) => `translate(0,${top + i * band})`);
+    row.append('text').attr('class', 'pl-tick').attr('x', narrow ? left : left - 8).attr('y', narrow ? 12 : band / 2).attr('dy', narrow ? 0 : '0.35em')
+      .attr('text-anchor', narrow ? 'start' : 'end').text(partName);
+    row.append('rect').attr('x', x(0)).attr('y', bar).attr('width', (r) => x(r.tokens_pct) - x(0)).attr('height', 16).attr('rx', 2).style('fill', color(0));
+    row.append('text').attr('class', 'pl-label').attr('x', (r) => x(r.tokens_pct) + 6).attr('y', bar + 8).attr('dy', '0.35em').text((r) => `${f1(r.tokens_pct)}%`);
+    const hit = row.append('rect').attr('class', 'pl-hit').attr('x', 0).attr('width', W).attr('height', band);
+    el.replaceChildren(svg.node());
+    const tip = tooltip(el);
+    hit.on('pointermove', (ev, r) => tip.show(ev, [partName(r), `${f0(r.tokens)} written tokens, ${f1(r.tokens_pct)}% of them`,
+      `${f0(r.rollouts)} rollouts, ${f0(r.rollouts_pct)}% of them`, `${f0(r.mean_tokens)} tokens a rollout`, `${f1(r.limit_pct)}% ran into the limit`]))
+      .on('pointerleave', () => tip.hide());
+  }
+  dash.draw('ts-by-source', (el) => drawShares(el, 'source', 'Share of the written train tokens that came from each prompt source'));
+  dash.draw('ts-by-profile', (el) => drawShares(el, 'profile', 'Share of the written train tokens written under each sampler setting'));
+
+  const SPLIT_BY = {source: 'Prompt source', profile: 'Sampler setting'};
+  dash.draw('trainset-rows', (el) => rowsOf(el, ['train_mix'], 'The train set', (mix) => mix.map((r) => tr(r.part, [
+    partName(r), SPLIT_BY[r.by] || '—', f0(r.rollouts), `${f0(r.rollouts_pct)}%`, f0(r.tokens), `${f1(r.tokens_pct)}%`, f0(r.mean_tokens), `${f1(r.limit_pct)}%`]))));
+
+  // ---- the learning curve, and its slope carried to ten times the data ----
+  dash.draw('curve-chart', (el) => {
+    const got = begin(el, ['curve', 'tenfold'], 'The learning curve');
+    if (!got) return;
+    const curve = got[0].filter((p) => p.gain_a_pct != null), ten = (k) => got[1].find((r) => r.key === k) || {};
+    const last = curve[curve.length - 1], far = ten('tokens').hi;
+    const fan = [['a', 0, 'Primary', ten('eval')], ['c', 1, 'Under C', ten('eval_c')]].filter(([, , , t]) => far > last.tokens && t.lo != null);
+    const span = (a, b, f) => (f(a) === f(b) ? `${f(a)}%` : `${f(a)} to ${f(b)}%`), range = (t, f) => span(t.lo, t.hi, f);
+    const W = Math.max(el.clientWidth, 280), H = 270;
+    const m = {t: 22, r: Math.max(24, ...fan.map(([, , , t]) => Math.ceil(textWidth(el, range(t, sf1))) + 18)), b: 30, l: 44};
+    const x = d3.scaleLog().domain([curve[0].tokens * 0.8, (fan.length ? far : last.tokens) * 1.25]).range([m.l, W - m.r]);
+    const all = curve.flatMap((p) => [p.lo_a_pct, p.hi_a_pct, p.lo_c_pct, p.hi_c_pct]).concat(fan.flatMap(([, , , t]) => [t.lo, t.hi]));
     const y = d3.scaleLinear().domain([Math.min(0, d3.min(all)), d3.max(all)]).nice().range([H - m.b, m.t]);
-    const svg = frame(W, H, 'Gain over the stock draft on all eval rollouts against the train tokens the chosen configuration saw, under the primary score and under rule C, every size trained for the same number of steps');
+    const svg = frame(W, H, 'Gain over the stock draft on all eval rollouts against the train tokens the chosen configuration saw, under the primary score and under rule C, every size trained for the same number of steps; dashed, the slope of the curve carried to ten times the data');
     svg.append('g').attr('class', 'pl-axis pl-grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat((v) => `${v > 0 ? '+' : ''}${v}%`));
+    const sizes = curve.map((p) => p.tokens).concat(fan.length ? [far] : []);
     svg.append('g').attr('class', 'pl-axis').attr('transform', `translate(0,${H - m.b})`)
-      .call(d3.axisBottom(x).tickValues(curve.map((p) => p.tokens)).tickFormat((t, i) => (i === 0 ? `${d3.format('.2s')(t)} tokens` : d3.format('.2s')(t))));
+      .call(d3.axisBottom(x).tickValues(W < 520 ? sizes.filter((t, i) => i === 0 || t >= last.tokens) : sizes).tickFormat((t, i) => (i === 0 ? `${d3.format('.2s')(t)} tokens` : d3.format('.2s')(t))));
+    if (fan.length) { // right of the largest size trained, nothing was measured
+      svg.append('line').attr('class', 'pl-ref').attr('x1', x(last.tokens)).attr('x2', x(last.tokens)).attr('y1', m.t - 6).attr('y2', H - m.b);
+      svg.append('text').attr('class', 'pl-reflabel').attr('x', x(last.tokens) + 6).attr('y', m.t - 8).text('projected, not trained');
+    }
     svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
-    svg.append('text').attr('class', 'pl-reflabel').attr('x', m.l + 6).attr('y', y(0) - 6).text('the stock draft');
-    const ends = [['a', 0, 'primary'], ['c', 1, 'rule C']].map(([k, i, name]) => {
+    svg.append('text').attr('class', 'pl-reflabel pl-halo').attr('x', m.l + 6).attr('y', y(0) - 6).text('the stock draft');
+    fan.forEach(([k, i, , t]) => {
+      const x0 = x(last.tokens), y0 = y(last[`gain_${k}_pct`]), x1 = x(far);
+      svg.append('path').attr('d', `M${x0},${y0}L${x1},${y(t.hi)}L${x1},${y(t.lo)}Z`).style('fill', color(i)).style('fill-opacity', 0.14);
+      for (const v of [t.lo, t.hi]) svg.append('line').attr('x1', x0).attr('y1', y0).attr('x2', x1).attr('y2', y(v)).style('stroke', color(i)).style('stroke-width', 2).style('stroke-dasharray', '5 3');
+    });
+    [['a', 0], ['c', 1]].forEach(([k, i]) => {
       svg.append('g').selectAll('line').data(curve).join('line').attr('x1', (p) => x(p.tokens)).attr('x2', (p) => x(p.tokens))
         .attr('y1', (p) => y(p[`lo_${k}_pct`])).attr('y2', (p) => y(p[`hi_${k}_pct`])).style('stroke', color(i)).style('stroke-width', 2).style('stroke-opacity', 0.45);
       svg.append('path').datum(curve).attr('d', d3.line().x((p) => x(p.tokens)).y((p) => y(p[`gain_${k}_pct`]))).style('fill', 'none').style('stroke', color(i)).style('stroke-width', 2);
       svg.append('g').selectAll('circle').data(curve).join('circle').attr('cx', (p) => x(p.tokens)).attr('cy', (p) => y(p[`gain_${k}_pct`])).attr('r', 4)
         .style('fill', color(i)).style('stroke', 'var(--color-bg)').style('stroke-width', 1.5);
-      const last = curve[curve.length - 1];
-      return {y: y(last[`gain_${k}_pct`]), text: `${sf2(last[`gain_${k}_pct`])}%`, name};
+      // the last size's value: above and left for the upper line, below and right for the lower, clear of both lines and of the fan
+      const up = last[`gain_${k}_pct`] >= Math.max(last.gain_a_pct, last.gain_c_pct);
+      svg.append('text').attr('class', 'pl-label pl-halo').attr('x', x(last.tokens) + (up ? -8 : 8)).attr('y', y(last[`gain_${k}_pct`]) + (up ? -9 : 18))
+        .attr('text-anchor', up ? 'end' : 'start').text(`${sf2(last[`gain_${k}_pct`])}%`);
     });
-    spread(ends, 14, m.t, H - m.b).forEach((e) => {
-      svg.append('text').attr('class', 'pl-label').attr('x', x(curve[curve.length - 1].tokens) + 10).attr('y', e.ly).attr('dy', '0.35em').text(e.text);
-    });
-    const hit = svg.append('g').selectAll('rect').data(curve).join('rect').attr('class', 'pl-hit')
-      .attr('x', (p, i) => (i ? (x(p.tokens) + x(curve[i - 1].tokens)) / 2 : m.l)).attr('y', m.t)
-      .attr('width', (p, i) => (i < curve.length - 1 ? (x(curve[i + 1].tokens) + x(p.tokens)) / 2 : W - m.r) - (i ? (x(p.tokens) + x(curve[i - 1].tokens)) / 2 : m.l)).attr('height', H - m.t - m.b);
+    spread(fan.map(([, , , t]) => ({y: (y(t.lo) + y(t.hi)) / 2, text: range(t, sf1)})), 14, m.t, H - m.b)
+      .forEach((e) => svg.append('text').attr('class', 'pl-label').attr('x', x(far) + 10).attr('y', e.ly).attr('dy', '0.35em').text(e.text));
+    const stops = curve.map((p) => ({at: x(p.tokens), p})).concat(fan.length ? [{at: x(far)}] : []);
+    const edge = (i) => (i <= 0 ? m.l : i >= stops.length ? W - m.r : (stops[i - 1].at + stops[i].at) / 2);
+    const hit = svg.append('g').selectAll('rect').data(stops).join('rect').attr('class', 'pl-hit')
+      .attr('x', (s, i) => edge(i)).attr('y', m.t).attr('width', (s, i) => edge(i + 1) - edge(i)).attr('height', H - m.t - m.b);
     el.replaceChildren(svg.node());
     const tip = tooltip(el);
-    hit.on('pointermove', (ev, p) => tip.show(ev, [`${f0(p.tokens)} tokens, ${f0(p.rollouts)} rollouts, ${f1(p.epochs)} passes over them`,
+    hit.on('pointermove', (ev, {p}) => tip.show(ev, p ? [`${f0(p.tokens)} tokens, ${f0(p.rollouts)} rollouts, ${f1(p.epochs)} passes over them`,
       `Primary: ${sf2(p.gain_a_pct)}% over stock [${sf2(p.lo_a_pct)}, ${sf2(p.hi_a_pct)}]`, `Under C: ${sf2(p.gain_c_pct)}% [${sf2(p.lo_c_pct)}, ${sf2(p.hi_c_pct)}]`,
-      p.gain_from_half_pct == null ? 'The smallest size' : `Against half as much data: ${sf2(p.gain_from_half_pct)}% [${sf2(p.from_half_lo_pct)}, ${sf2(p.from_half_hi_pct)}], under C ${pctOr(p.gain_from_half_c_pct)}`])).on('pointerleave', () => tip.hide());
+      p.gain_from_half_pct == null ? 'The smallest size' : `Against half as much data: ${sf2(p.gain_from_half_pct)}% [${sf2(p.from_half_lo_pct)}, ${sf2(p.from_half_hi_pct)}], under C ${pctOr(p.gain_from_half_c_pct)}`]
+      : [`${f0(far)} tokens, ten times the data: projected, not trained`,
+        ...fan.map(([, , name, t]) => `${name}: ${range(t, sf2)} over stock, at ${span(Math.min(t.slope_last_pct, t.slope_fit_pct), Math.max(t.slope_last_pct, t.slope_fit_pct), f2)} a doubling`)]))
+      .on('pointerleave', () => tip.hide());
   });
 
   dash.draw('curve-rows', (el) => rowsOf(el, ['curve'], 'The learning curve', (curve) => curve.map((r) => tr(r.run, [
@@ -1053,6 +1185,13 @@
     r.gain_a_pct == null ? '—' : `${sf2(r.gain_a_pct)}% [${sf2(r.lo_a_pct)}, ${sf2(r.hi_a_pct)}]`,
     r.gain_c_pct == null ? '—' : `${sf2(r.gain_c_pct)}% [${sf2(r.lo_c_pct)}, ${sf2(r.hi_c_pct)}]`,
     pctOr(r.kl_change_pct, sf1), pctOr(r.tv_change_pct, sf1), sf2(r.agree_pts)]))));
+
+  dash.draw('tenfold-rows', (el) => rowsOf(el, ['tenfold'], 'The projection', (rows) => rows.map((r) => {
+    const fmt = {tokens: short, tau: f3, pct: (v) => `${sf2(v)}%`, x: (v) => `${f2(v)}×`}[r.unit] || String;
+    const show = (v) => (v == null ? '—' : fmt(v));
+    const gate = {tau: () => f3(r.stock * (1 + GATE.eval / 100)), eval: () => `+${GATE.eval}%`, transfer: () => `+${GATE.transfer}%`, speed: () => `${G3B}×`}[r.key];
+    return tr(r.key, [r.measure, show(r.stock), show(r.now), show(r.lo), show(r.hi), gate ? gate() : '—']);
+  })));
 
   // ---- the ring ----
   dash.draw('speed-chart', (el) => {

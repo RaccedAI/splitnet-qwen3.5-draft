@@ -19,7 +19,9 @@ past() { [ -n "${1:-}" ] && [ "$(date +%s)" -ge "$1" ]; }
 release() {
   # [l]: the pattern must not match the shell that ssh starts for this very command. The pilot first, so that it
   # starts nothing more, then what it was running
+  # nvidia-smi: the one draftkit bench starts beside each server, which outlives a bench that is killed
   infra/vast.sh ssh "$RUN" "$ROLE" 'pkill -f "infra/[p]ilot.sh"; pkill -f "bin/[d]raftkit"; pkill -f "build/bin/[l]lama-server -m"
+    pkill -f "[n]vidia-smi --query-gpu"
     kill "$(cat /workspace/run/teacher/scrape.pid 2> /dev/null)" 2> /dev/null; sleep 2; true' < /dev/null || true
   infra/collect.sh pull "$RUN" && infra/collect.sh verify "$RUN" "$ROLE" && infra/vast.sh destroy "$RUN" "$ROLE"
 }

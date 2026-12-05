@@ -6,6 +6,8 @@
 #                   then serves the target with NP slots (default 32, for calibration)
 #   ROLE=rehearsal  the same with Qwen3.5-4B as the target, plus the trainer's setup: the whole pipeline on one GPU
 #   ROLE=vllm       the fast path: vLLM serving the FP8 weights (train shards only)
+#   ROLE=live       the teacher's files and llama.cpp at the pinned tag as it is, without the two patches; no server
+#                   at the end: infra/pilot.sh live starts one per configuration (run live-1)
 # infra/bootstrap_teacher.sh serve <np>   restarts the server with another number of slots
 set -euo pipefail
 cd /workspace/draft
@@ -61,7 +63,8 @@ else
     # rest of it), so the top 40 of every split character would be missing; it records them. The topn patch: the
     # same top 40 and log-probs, bit for bit, without an exp over the whole vocabulary for every written token
     [ -d "$L" ] || { git clone --depth 1 --branch "$LLAMA_CPP_TAG" https://github.com/ggml-org/llama.cpp "$L" &&
-      git -C "$L" apply "$PWD/infra/llama-server-probs.patch" "$PWD/infra/llama-server-topn.patch"; }
+      { [ "$ROLE" = live ] ||  # a stock server records nothing: manifest/llama-cpp.diff comes out empty
+        git -C "$L" apply "$PWD/infra/llama-server-probs.patch" "$PWD/infra/llama-server-topn.patch"; }; }
     cmake -S "$L" -B "$L/build" -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=native -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release
     cmake --build "$L/build" -j "$(nproc)" --target llama-server llama-quantize llama-perplexity
   fi
@@ -86,4 +89,4 @@ nvidia-smi > "$R/manifest/gpu-$ROLE.txt" 2>&1 || true
 uv pip freeze > "$R/manifest/pip-freeze-$ROLE.txt"
 [ "$ROLE" != rehearsal ] || bash infra/bootstrap_trainer.sh
 echo "bootstrap done"
-serve "${NP:-32}"
+[ "$ROLE" = live ] || serve "${NP:-32}"

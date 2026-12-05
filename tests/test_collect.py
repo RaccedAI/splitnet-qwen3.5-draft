@@ -296,6 +296,54 @@ def test_the_pilot_trains_the_arms_and_resumes(tmp_path, monkeypatch):
         " draftkit train configs/train.yaml --sweep pilot", " draftkit replay --draft R/train/mix/ckpt-000001"]
 
 
+def test_the_live_pilot_goes_on_past_an_extra_that_fails(tmp_path, monkeypatch):
+    """infra/pilot.sh live on a machine whose /workspace is tmp_path, the newest release's server built already: the
+    three configurations that must finish, the MTP head, then no draft and the draft again on a copy of the config
+    that names the newest server. An extra that fails is noted and the pilot ends well; one of the three that fails
+    ends it without its last line, so infra/release.sh leaves the machine up."""
+    w, R = tmp_path / "draft", tmp_path / "run"
+    newest = next(x.split("=")[1].split()[0] for x in (ROOT / "versions.env").read_text().splitlines()
+                  if x.startswith("LLAMA_CPP_NEWEST="))
+    for d in (w / "infra", w / "configs", w / ".venv", R, tmp_path / f"llama.cpp-{newest}/build"):
+        d.mkdir(parents=True)
+    for f in ("infra/pilot.sh", "configs/bench.live.yaml"):
+        (w / f).write_text((ROOT / f).read_text().replace("/workspace", str(tmp_path)))
+    shutil.copy(ROOT / "versions.env", w / "versions.env")
+    stub(tmp_path, f"llama.cpp-{newest}/build/bin/llama-server", "exit 0")
+    stub(w, ".venv/bin/draftkit", 'echo "draftkit $*" >> "$LOG"\ncase " $* " in *" --arms ${FAIL:-x} "*) exit 1 ;; esac')
+
+    def pilot(fail=None):
+        (w / "log").write_text("")
+        monkeypatch.setenv("FAIL", fail) if fail else monkeypatch.delenv("FAIL", raising=False)
+        r = run(w, "pilot.sh", "live")
+        return r, r.stdout.splitlines()[-1:], (w / "log").read_text().replace(str(R), "R").splitlines()
+
+    calls = ["draftkit bench configs/bench.live.yaml --arms none,draft-n4,stock-n4 --out R/bench",
+             "draftkit bench configs/bench.live.yaml --arms mtp --out R/bench",
+             "draftkit bench R/bench.newest.yaml --arms none,draft-n4 --out R/bench-newest"]
+    r, last, log = pilot()  # the draft was not pushed: it ends before the first server starts
+    assert r.returncode and not log
+    (tmp_path / "models/draft").mkdir(parents=True)
+    (tmp_path / "models/draft/d-Q4_K_M.gguf").touch()
+    r, last, log = pilot()
+    assert r.returncode == 0 and log == calls and last[0].endswith(" pilot live done"), r.stderr
+    server = f"server: {tmp_path}/llama.cpp-{newest}/build/bin/llama-server"
+    assert server in (R / "bench.newest.yaml").read_text() and server not in (w / "configs/bench.live.yaml").read_text()
+    for fail, note in (("mtp", "the mtp arm failed"), ("none,draft-n4", "the newest release did not run")):
+        r, last, log = pilot(fail)
+        assert r.returncode == 0 and log == calls and note in r.stdout and last[0].endswith(" pilot live done")
+    r, last, log = pilot("none,draft-n4,stock-n4")
+    assert r.returncode and log == calls[:1] and "pilot live done" not in r.stdout
+    # run live-2 names its config and its arms, and leaves the newest release out
+    for k, v in {"BENCH": "configs/bench.live2.yaml", "ARMS": "none,draft-n8-p90", "EXTRA": "mtp,draft-n4",
+                 "NEWEST": ""}.items():
+        monkeypatch.setenv(k, v)
+    r, last, log = pilot("draft-n4")
+    assert r.returncode == 0 and "the draft-n4 arm failed" in r.stdout and last[0].endswith(" pilot live done")
+    assert log == [f"draftkit bench configs/bench.live2.yaml --arms {a} --out R/bench"
+                   for a in ("none,draft-n8-p90", "mtp", "draft-n4")]
+
+
 def test_gate_grad_off_the_trainer(tmp_path):
     """infra/gate_grad.py where it cannot run: the comparison on made-up gradients, the groups it reads on the stock
     draft's own parameter names, and its refusal without CUDA."""

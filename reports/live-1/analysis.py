@@ -13,6 +13,7 @@ pass when a pass keeps the accepted tokens and one of its own (replay.passes, th
 own loop (server_loop), which gives the drafted and accepted counts its timings should show.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -29,15 +30,24 @@ MANIFEST = ROOT / "runs/live-1/manifest/prompts.jsonl"
 MODEL_DIR = ROOT.parent / "splitmeshai/models/Qwen3.8-Flash-Next-Q4_K_M"
 
 
-def server_loop(acc, g, cap):
+def server_loop(acc, g, cap, p=None, pmin=0):
     """(drafted, accepted) as llama-server b12675 counts them over a reply, given for each of its tokens whether the
     draft would have proposed it (acc). The prompt's pass writes token 0. Then a draft of g tokens, or of what the
     request's cap leaves less one (get_n_draft_max). All accepted: the pass that checked them writes the next token
     too. Otherwise the target's token replaces the first wrong one, and for a hybrid target the server restores
-    its checkpoint and decodes the accepted tokens again, which writes one more token."""
+    its checkpoint and decodes the accepted tokens again, which writes one more token.
+    With --spec-draft-p-min a draft ends before its first token that the draft gives less than pmin (p: its
+    probability for its top token at every token of the reply, among its top 10 as its sampler has them). p is
+    read along the reply as written, so past a draft's first wrong token it is not what the server saw: that
+    moves the drafted count, not the accepted one. A draft with no token is a pass without one."""
     n, k, drafted, accepted = len(acc), 0, 0, 0  # tokens 0..k are written
     while k < n - 1:
         m = min(g, cap - k - 2)
+        if pmin:
+            j = 0
+            while j < m and k + 1 + j < n and p[k + 1 + j] >= pmin:
+                j += 1
+            m = j
         if m <= 0:
             k += 1
             continue
@@ -49,25 +59,29 @@ def server_loop(acc, g, cap):
     return drafted, accepted
 
 
-def replayed(recs, g, cap):
-    """Per profile: tau(g) and the server loop's drafted and accepted, the published draft over these replies."""
+def replayed(recs, g, cap, pmin=0):
+    """Per profile: tau(g) and the server loop's drafted and accepted, the published draft over these replies. With
+    a threshold on the draft there is no tau: its drafts are not g tokens long."""
     lines = {x["sample_id"]: x for x in prompts.load(MANIFEST)}
     ren = Renderer(MODEL_DIR)
     rows = [{"prompt_ids": ren.ids(*(lines[r["sample_id"]][k] for k in ("messages", "thinking", "effort"))),
              "gen_ids": r["ids"]} for r in recs]
-    acc = [top[:, 0] == np.asarray(row["gen_ids"]) for row, (top, _) in zip(rows, replay.gguf_topk(PUBLISHED, rows, 1))]
+    tops = replay.gguf_topk(PUBLISHED, rows, 10)
+    acc = [top[:, 0] == np.asarray(row["gen_ids"]) for row, (top, _) in zip(rows, tops)]
+    prob = [np.exp(lg[:, 0] - np.logaddexp.reduce(lg.astype(np.float64), axis=1)) for _, lg in tops]
     out = {}
     for prof in PROFILES + ["all"]:
         a = [x for x, r in zip(acc, recs) if prof in (r["profile"], "all")]
+        q = [x for x, r in zip(prob, recs) if prof in (r["profile"], "all")]
         if not a:
             continue
         n = np.array([len(x) for x in a])
         A = np.zeros((len(a), n.max()))
         for i, x in enumerate(a):
             A[i, :len(x)] = x
-        loops = [server_loop(x, g, cap) for x in a]
+        loops = [server_loop(x, g, cap, y, pmin) for x, y in zip(a, q)]
         d, ok = sum(x[0] for x in loops), sum(x[1] for x in loops)
-        out[prof] = {"tau": round(float((n - 1).sum() / replay.passes(A, n, g)[0][:, g - 1].sum()), 4),
+        out[prof] = {"tau": None if pmin else round(float((n - 1).sum() / replay.passes(A, n, g)[0][:, g - 1].sum()), 4),
                      "drafted": d, "accepted": ok, "accepted_share": round(ok / d, 4)}
     return out
 
@@ -90,20 +104,23 @@ def read(d):
     out = {}
     for name, rs in recs.items():
         rs = [r for r in rs if r["timings"]]
+        # the stock draft under the same flags (draft-n8-p90: stock-n8-p90), else the one of live-1
+        stock = "stock" + name[5:] if name.startswith("draft-") and "stock" + name[5:] in recs else "stock-n4"
         of = lambda p, rows=rs: [r for r in rows if p in (r["profile"], "all")]
         s = {**bench.summarize(name, [], rs, {}), **bench.summarize(name, [], [{**r, "profile": "all"} for r in rs], {})}
         out[name] = c = {p: s[p] for p in PROFILES + ["all"] if p in s}
         for p, v in c.items():
             v["drafted"] = sum(r["timings"].get("draft_n", 0) for r in of(p))
             v["accepted"] = sum(r["timings"].get("draft_n_accepted", 0) for r in of(p))
-            for other in ("none", "stock-n4"):  # on the same requests, which matters for a configuration cut short
+            for other in ("none", stock):  # on the same requests, which matters for a configuration cut short
                 if name not in ("none", other) and other in recs:
                     v["over_" + other.partition("-")[0]] = gain(of(p), recs[other])
         c["complete"] = (d / name / "done.json").exists()
         greedy = [r for r in rs if r["profile"] == "greedy" and r["sample_id"] in none]
         c["greedy_unlike_none"] = [sum(r["ids"] != none[r["sample_id"]]["ids"] for r in greedy), len(greedy)]
-        if name.startswith("draft-n"):
-            c["replay"] = replayed(rs, int(name.rpartition("-n")[2]), cap)
+        m = re.fullmatch(r"draft-n(\d+)(?:-p(\d+))?", name)
+        if m:
+            c["replay"] = replayed(rs, int(m[1]), cap, int(m[2] or 0) / 100)
     return out
 
 
@@ -130,7 +147,8 @@ def main(dirs):
                 print(f"\n{name}, the server's counts against replay of the same replies (drafted, accepted, share; tau):\n")
                 for p, r in c["replay"].items():
                     print(f"- {p}: server {c[p]['drafted']}, {c[p]['accepted']}, {100 * c[p]['accepted_share']:.2f}%; "
-                          f"replay {r['drafted']}, {r['accepted']}, {100 * r['accepted_share']:.2f}%; tau {r['tau']}")
+                          f"replay {r['drafted']}, {r['accepted']}, {100 * r['accepted_share']:.2f}%"
+                          + (f"; tau {r['tau']}" if r["tau"] else ""))
     return data
 
 

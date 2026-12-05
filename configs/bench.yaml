@@ -1,5 +1,5 @@
 # Level 2 on the teacher machine: draftkit bench configs/bench.yaml --out /workspace/run/bench
-# One server start per configuration, one slot, the same eval prompts with their seeds, under each profile.
+# One server start per configuration, one slot, each profile's own eval prompts with their seeds.
 server: /workspace/llama.cpp/build/bin/llama-server
 target: /workspace/models/target/Qwen3.8-Flash-Next-Q4_K_M/Qwen3.8-Flash-Next-Q4_K_M-00001-of-00004.gguf
 model_dir: /workspace/models/target-dir      # the mesh's model dir: tokenizer and chat template

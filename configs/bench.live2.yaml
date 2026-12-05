@@ -1,0 +1,28 @@
+# Run live-2: configs/bench.live.yaml's prompts and arms on a machine with one card (GPUS=1 infra/vast.sh rent live
+# live-2), where the experts of most layers stay in system memory:
+#   BENCH=configs/bench.live2.yaml ARMS=none,draft-n8-p90,stock-n8-p90 EXTRA=mtp,draft-n4 NEWEST= infra/pilot.sh live
+# No -ngl: llama.cpp fits the layers to the card by itself, with the draft beside them when there is one. -t is
+# that machine's: its container has 30.7 CPUs of the 128, and without a draft 24 threads were within 1.5% of 30.
+# A draft arm is one configuration per n_max and p_min (draft-n8-p90). Which of them the pilot runs, and -t, were
+# chosen with infra/livetune.sh on manifest/sweep.jsonl: six kinds under greedy, mesh-default and thinking, the
+# second test prompt of each (the first is the one timed here), 256 tokens a reply.
+server: /workspace/llama.cpp/build/bin/llama-server
+target: /workspace/models/target/Qwen3.8-Flash-Next-Q4_K_M/Qwen3.8-Flash-Next-Q4_K_M-00001-of-00004.gguf
+model_dir: /workspace/models/target-dir      # the target's tokenizer and chat template
+server_flags: [-t, 24, -np, 1, -c, 8192, --metrics, --host, 127.0.0.1]
+port: 8090
+record: false
+prompts:
+  manifest: /workspace/run/manifest/prompts.jsonl
+  split: test
+  per_source: 1
+  max_tokens: 512
+  profiles: [greedy, mesh-default, thinking, card-instruct]
+arms:
+  - {name: none}
+  - {name: draft, draft: /workspace/models/draft/Qwen3.8-Flash-Next-Draft-0.8B-Q4_K_M.gguf,
+     n_max: [2, 4, 8, 16], p_min: [0, 0.6, 0.7, 0.8, 0.9, 0.95, 0.98]}
+  - {name: stock, draft: /workspace/models/stock/Qwen_Qwen3.5-0.8B-Q4_K_M.gguf,
+     n_max: [2, 4, 8, 16], p_min: [0, 0.6, 0.7, 0.8, 0.9, 0.95, 0.98]}
+  - {name: mtp, flags: [--spec-type, draft-mtp, -md, /workspace/models/target/mtp-Qwen3.8-Flash-Next-Q8_0.gguf,
+                        --spec-draft-ngl, all]}

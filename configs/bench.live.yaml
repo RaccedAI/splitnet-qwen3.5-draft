@@ -1,0 +1,23 @@
+# Run live-1: Flash-Next in a stock llama-server (the pinned tag without the recording patches) with and without a
+# draft, on the machine infra/vast.sh rents as live. infra/pilot.sh live runs it, the arms that must finish first:
+#   draftkit bench configs/bench.live.yaml --arms none,draft-n4,stock-n4 --out /workspace/run/bench
+# One server start per configuration, one slot. The held-out test prompts, one of every source under each profile
+# (96), with the manifest's sampler, thinking and seed; replies cut at 512 tokens.
+server: /workspace/llama.cpp/build/bin/llama-server
+target: /workspace/models/target/Qwen3.8-Flash-Next-Q4_K_M/Qwen3.8-Flash-Next-Q4_K_M-00001-of-00004.gguf
+model_dir: /workspace/models/target-dir      # the target's tokenizer and chat template
+server_flags: [-ngl, all, -sm, layer, -np, 1, -c, 8192, --metrics, --host, 127.0.0.1]
+port: 8090
+record: false   # the test replies are recorded already, and a server without the patch drops some of their top 40
+prompts:
+  manifest: /workspace/run/manifest/prompts.jsonl
+  split: test
+  per_source: 1
+  max_tokens: 512
+  profiles: [greedy, mesh-default, thinking, card-instruct]
+arms:
+  - {name: none}
+  - {name: draft, draft: /workspace/models/draft/Qwen3.8-Flash-Next-Draft-0.8B-Q4_K_M.gguf, n_max: [4]}
+  - {name: stock, draft: /workspace/models/stock/Qwen_Qwen3.5-0.8B-Q4_K_M.gguf, n_max: [4]}
+  - {name: mtp, flags: [--spec-type, draft-mtp, -md, /workspace/models/target/mtp-Qwen3.8-Flash-Next-Q8_0.gguf,
+                        --spec-draft-ngl, all]}

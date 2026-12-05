@@ -2,7 +2,7 @@
 # The run's vast.ai instances, by label only: every instance this rents is labelled draft-<run>-<role>, and destroy
 # removes only those whose label starts with draft-<run>-. (splitmeshai's ./vast.sh cleanup destroys every instance on
 # the account, mesh consumers included.)
-#   infra/vast.sh rent <role> <run>   teacher | trainer | rehearsal | vllm. Shows the cheapest fitting offer, its price
+#   infra/vast.sh rent <role> <run>   teacher | trainer | rehearsal | vllm | live. Shows the cheapest fitting offer, its price
 #                                     and the role's share of the run's estimate, asks, rents, attaches the key, ships
 #                                     this checkout, the run's manifest and the target's tokenizer, starts the bootstrap.
 #                                     trainer2, trainer3, ... are more trainers of the run, each under its own label
@@ -11,6 +11,7 @@
 #                                     and the search answers with a different 64 offers each call, so "cheapest" varies
 #                                     GPU_RAM=<MB> raises a trainer's (or the rehearsal's) floor of memory per GPU from
 #                                     24000, for arms that need a 48 GB card
+#                                     GPUS=1 makes live a machine with one card and 160 GB of RAM (run live-2)
 #   infra/vast.sh list [run]          id, label, GPU, price, status, ssh command (no run: everything on the account)
 #   infra/vast.sh hosts <run>         "role host port" per instance, for sync_pull.sh and collect.sh
 #   infra/vast.sh ssh <run> <role> [command...]
@@ -50,7 +51,21 @@ role() {
       Q='{"num_gpus": {"eq": 2}, "gpu_ram": {"gte": 140000}, "disk_space": {"gte": 300}'
       T='.cpu_ram >= 96000 and .inet_down >= 500 and .inet_down_cost <= 0.01 and (.reliability2 // .reliability) > 0.98'
       DISK=300 HOURS=8 ;;
-    *) die "role is teacher, trainer (or trainer2, ...), rehearsal or vllm, not $1" ;;
+    live)  # run live-1, the target in one slot with and without a draft: the teacher's GPUs for hours, not days
+      Q='{"num_gpus": {"gte": 2, "lte": 4}, "gpu_ram": {"gte": 46000}, "disk_space": {"gte": 300}'
+      T='.gpu_ram * .num_gpus >= 140000 and .cpu_ram >= 120000 and .inet_down >= 300 and .inet_down_cost <= 0.01
+         and .inet_up_cost <= 0.01 and (.reliability2 // .reliability) > 0.98'
+      DISK=300 HOURS=4
+      # GPUS=1 (run live-2): one card of 24 to 32 GB, so that the experts of most layers stay in system memory (the
+      # file is 119.6 GB) and a pass of the target is slow enough for a draft to pay
+      [ "${GPUS:-}" != 1 ] || {
+        # the RAM and the link in the query itself: the search answers with its 64 cheapest, which have neither
+        Q='{"num_gpus": {"eq": 1}, "gpu_ram": {"gte": 23000, "lte": 33000}, "cpu_ram": {"gte": 160000},
+            "inet_down": {"gte": 500}, "disk_space": {"gte": 240}'
+        T='.cpu_cores_effective >= 24 and .inet_down_cost <= 0.01 and .inet_up_cost <= 0.01
+           and (.reliability2 // .reliability) > 0.98'
+        DISK=240 HOURS=5; } ;;
+    *) die "role is teacher, trainer (or trainer2, ...), rehearsal, vllm or live, not $1" ;;
   esac
   [ "$1" != rehearsal ] || HOURS=3
   # Every role trains or may: uv.lock's torch is built for CUDA 13 (a driver of 580 or later) and drops GPUs before
@@ -196,7 +211,7 @@ ssh_to() {
 
 cmd=${1:-}
 [ $# -eq 0 ] || shift
-case $cmd in rent | list | hosts | ssh | destroy | stop) ;; *) sed -n '2,21p' "$0"; exit 2 ;; esac
+case $cmd in rent | list | hosts | ssh | destroy | stop) ;; *) sed -n '2,22p' "$0"; exit 2 ;; esac
 command -v jq > /dev/null || die "needs jq (brew install jq)"
 KEY=${VAST_API_KEY:-$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/vastai/vast_api_key" 2> /dev/null || true)}
 [ -n "$KEY" ] || die "no vast.ai API key: set VAST_API_KEY, or save it once with: vastai set api-key <key>"

@@ -21,6 +21,13 @@
 #          and each checkpoint an arm kept (keep in the config: train/<arm>/ckpt-<step>) the same way, into
 #          $R/replay/<arm>-<step>-old and -new, its weights deleted once both are there. final and final-ema stay:
 #   infra/vast.sh ssh <run> trainer2 'ARMS=a7-old6,a8-all24 nohup bash /workspace/draft/infra/pilot.sh trainer2 > /workspace/run/pilot.log 2>&1 < /dev/null &'
+# live:    run live-1, the target in a stock llama-server with and without a draft (configs/bench.live.yaml), once
+#          the trusted machine has pushed the published draft to /workspace/models/draft/. The pinned tag first: no
+#          draft, the draft and the stock one, which must finish. Then the target's MTP head, then no draft and the
+#          draft again under the newest release (LLAMA_CPP_NEWEST of versions.env), built here. An extra that fails
+#          is noted and the pilot goes on. Run live-2 names its own: BENCH (the config), ARMS (must finish), EXTRA
+#          (each may fail) and NEWEST (the arms under the newest release; empty for none), all comma-separated:
+#   infra/vast.sh ssh <run> live 'nohup bash /workspace/draft/infra/pilot.sh live > /workspace/run/pilot.log 2>&1 < /dev/null &'
 # Its last line, "pilot <role> done", is what infra/release.sh waits for.
 set -euo pipefail
 cd /workspace/draft
@@ -85,6 +92,22 @@ case ${1:-} in
       done
     fi
     ;;
-  *) sed -n '2,24p' "$0"; exit 2 ;;
+  live)
+    B=${BENCH:-configs/bench.live.yaml} N=/workspace/llama.cpp-$LLAMA_CPP_NEWEST
+    EXTRA=${EXTRA-mtp} NEWEST=${NEWEST-none,draft-n4}
+    ls "$M"/draft/*-Q4_K_M.gguf > /dev/null  # the pushed draft: found missing now, not after the no-draft arm
+    dk bench "$B" --arms "${ARMS:-none,draft-n4,stock-n4}" --out "$R/bench"
+    for a in ${EXTRA//,/ }; do
+      dk bench "$B" --arms "$a" --out "$R/bench" || echo "== the $a arm failed: the pilot goes on"
+    done
+    [ -z "$NEWEST" ] || { { [ -x "$N/build/bin/llama-server" ] || {  # the bootstrap's build, of the other tag and of the server alone
+        git clone --depth 1 --branch "$LLAMA_CPP_NEWEST" https://github.com/ggml-org/llama.cpp "$N" &&
+        cmake -S "$N" -B "$N/build" -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=native -DLLAMA_CURL=OFF \
+          -DCMAKE_BUILD_TYPE=Release && cmake --build "$N/build" -j "$(nproc)" --target llama-server; }; } &&
+      sed "s|/workspace/llama.cpp/|$N/|" "$B" > "$R/bench.newest.yaml" &&  # the same bench, the other server
+      dk bench "$R/bench.newest.yaml" --arms "$NEWEST" --out "$R/bench-newest"; } ||
+      echo "== the newest release did not run: the pilot goes on"
+    ;;
+  *) sed -n '2,31p' "$0"; exit 2 ;;
 esac
 echo "== $(date '+%F %T') pilot $1 done"

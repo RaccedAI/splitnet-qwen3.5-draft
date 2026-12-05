@@ -74,6 +74,7 @@ def main(argv=None):
 
     p = sub.add_parser("bench", help="level 2: llama-server with and without each draft")
     p.add_argument("config")
+    p.add_argument("--arms", help="comma-separated configurations to run (none, stock-n4, ...): all of them if not given")
     p.add_argument("--out", required=True)
 
     p = sub.add_parser("meshtrace", help="level 3's measurements: T_ring(k) and the draft step, from trace chunks")
@@ -127,7 +128,7 @@ def main(argv=None):
                       a.rollouts if Path(a.rollouts, "eval").exists() else None, a.kl_tokens, a.calib)
     elif a.cmd == "bench":
         from . import bench
-        bench.main(a.config, a.out)
+        bench.main(a.config, a.out, a.arms and a.arms.split(","))
     elif a.cmd == "meshtrace":
         from . import meshtrace
         meshtrace.measure(a.server, a.draft_server, a.out, a.max_tokens)

@@ -1,4 +1,5 @@
 ---
+
 license: other
 license_name: qwen-community-1.0
 license_link: LICENSE
@@ -7,6 +8,7 @@ base_model_relation: finetune
 library_name: transformers
 pipeline_tag: text-generation
 tags:
+
 - draft-model
 - speculative-decoding
 - distillation
@@ -25,6 +27,7 @@ datasets:
 - FiscalNote/billsum
 - gretelai/synthetic_text_to_sql
 - neural-bridge/rag-dataset-12000
+
 ---
 
 # Qwen3.8-Flash-Next-Draft-0.8B
@@ -35,8 +38,8 @@ Flash-Next writes next: it was trained on Flash-Next's own next-token distributi
 Flash-Next wrote in reply to 24 kinds of prompt.
 
 As a draft it gets 2 to 3% more tokens out of each pass of the target than the stock 0.8B does on ordinary text,
-and about 8% more when the target is thinking. The gain is real and small: read [Results](#results) before
-replacing a draft that already works for you.
+and about 8% more when the target is thinking.
+
 
 It has the target's vocabulary, tokenizer and chat template, so llama.cpp takes it as Flash-Next's draft as it is.
 It is not a chat model and is not meant to be used alone. It is a community fine-tune, not a release by the Qwen
@@ -51,12 +54,16 @@ cannot load them):
 llama-server \
   -m Qwen3.8-Flash-Next-Q4_K_M/Qwen3.8-Flash-Next-Q4_K_M-00001-of-00004.gguf \
   -md Qwen3.8-Flash-Next-Draft-0.8B-Q4_K_M.gguf \
-  --spec-type draft-simple --spec-draft-n-max 4 --spec-draft-ngl all
+  --spec-type draft-simple --spec-draft-n-max 8 --spec-draft-p-min 0.9 --spec-draft-ngl all
 ```
 
 The target here is the Q4_K_M of
 [bartowski/Qwen3.8-Flash-Next-GGUF](https://huggingface.co/bartowski/Qwen3.8-Flash-Next-GGUF), the file the draft
-was trained against. `--spec-draft-n-max` is the number of tokens drafted per pass; the figures below are for 4.
+was trained against. `--spec-draft-n-max` is the most tokens drafted per pass. `--spec-draft-p-min` ends a draft
+before the first token the draft gives less than that probability; without it llama.cpp drafts the full length
+every time, which is what [Results](#results) counts, for 4 tokens, and what cost most time in [Speed](#speed).
+Time it against the same command without `-md` and the four flags after it: on the machine in Speed llama.cpp ran
+the target at 0.70 of its speed with this draft under these flags, and at half its speed with 4 tokens every time.
 
 For other runtimes, `model.safetensors` with `config.json` loads in transformers as `Qwen3_5ForCausalLM`: the text
 model in float32, without the base model's vision tower.
@@ -76,7 +83,8 @@ model in float32, without the base model's vision tower.
 **Tokens per pass** is what a draft is for. With 4 tokens drafted, each pass of the target yields the drafted
 tokens it accepts and one of its own: between 1 and 5 tokens. The figures come from replaying a draft over replies
 that Flash-Next wrote to held-out prompts. At every position the draft's most likely token is compared with the
-token the target wrote, which is the rule llama.cpp's `draft-simple` applies. They are counted, not timed.
+token the target wrote, which is the rule llama.cpp's `draft-simple` applies. They are counted, not timed, with
+one pass of the target for each draft; llama.cpp takes more than one for this target ([Speed](#speed)).
 
 On 899 replies to prompts of all 24 kinds, which neither training nor the choice of this checkpoint saw:
 
@@ -91,36 +99,51 @@ On 899 replies to prompts of all 24 kinds, which neither training nor the choice
 A gain is against the stock file of the same precision, in the row above it. Its 95% interval is ±0.3 to ±0.6
 points, and ±0.9 with thinking. The BF16 file and the float32 weights score as the Q8_0 file does.
 
+- **In a live server.** Serving Flash-Next with this draft, 4 tokens drafted every time, llama-server b12675
+accepted 49.8% of the 35,536 tokens the draft proposed over 96 held-out prompts. Replay of the replies it wrote,
+taken through the server's own loop, gives 49.9%, and no sampler setting differs by more than 0.4 points. With
+drafts of up to 8 tokens that end where the draft is less than 90% sure, the server accepted 91.1% of the 17,904
+it proposed (replay: 92.1%); the stock draft under the same flags proposed 14,867 and had 94.8% accepted. So the
+counts here hold in a live server; what llama.cpp makes of them is in [Speed](#speed).
 - **Other held-out text.** On a second set of replies to six of the kinds, the Q4_K_M file is 2.7% above
-  bartowski's stock file with greedy decoding and the default sampler taken together (398 replies), and 7.3% above
-  with thinking (230). On news summaries from
-  [CNN/DailyMail](https://huggingface.co/datasets/abisee/cnn_dailymail), a source that is not in training, it is
-  2.5% above (400 replies) and 9.2% above with thinking (70).
+bartowski's stock file with greedy decoding and the default sampler taken together (398 replies), and 7.3% above
+with thinking (230). On news summaries from
+[CNN/DailyMail](https://huggingface.co/datasets/abisee/cnn_dailymail), a source that is not in training, it is
+2.5% above (400 replies) and 9.2% above with thinking (70).
 - **A task it never saw.** On answers to questions about a table
-  ([WikiTableQuestions](https://huggingface.co/datasets/bentrevett/wikitablequestions)) the float32 weights gain
-  0.9% over the stock weights (0.5 to 1.3; 300 replies). The stock draft already yields 3.9 tokens per pass
-  there. With thinking the gain is 9.7% (46 replies).
+([WikiTableQuestions](https://huggingface.co/datasets/bentrevett/wikitablequestions)) the float32 weights gain
+0.9% over the stock weights (0.5 to 1.3; 300 replies). The stock draft already yields 3.9 tokens per pass
+there. With thinking the gain is 9.7% (46 replies).
 - **By kind of prompt**, float32 weights against stock weights: from +1% on competition maths and on editing a
-  supplied text to +10% on rewriting under a system prompt. SQL (+6.3%), summaries of bills (+5.9%), tool calls
-  (+5.1%) and answers held to a format (+4.8%) gain most after that. A kind has 20 to 82 replies, so its own
-  figure is rough.
+supplied text to +10% on rewriting under a system prompt. SQL (+6.3%), summaries of bills (+5.9%), tool calls
+(+5.1%) and answers held to a format (+4.8%) gain most after that. A kind has 20 to 82 replies, so its own
+figure is rough.
 - **What four bits cost.** As Q4_K_M the draft yields 1.0% fewer tokens per pass than its float32 weights. Q8_0
-  and BF16 lose nothing.
+and BF16 lose nothing.
 - **A larger draft may serve you better.** On the same replies the stock Qwen3.5-2B, with no training, yields 8.5%
-  more tokens per pass than the stock 0.8B, and 5.8% more with thinking, where this draft has 7.9%. It has two and
-  a half times the weights; its speed as a draft was not measured.
+more tokens per pass than the stock 0.8B, and 5.8% more with thinking, where this draft has 7.9%. It has two and
+a half times the weights; its speed as a draft was not measured.
 
 ## Speed
 
-Whether more tokens per pass make Flash-Next faster depends on what a pass and a draft step cost on your hardware.
-This draft was not timed with Flash-Next.
+Timed with Flash-Next on one rented machine with a single card: an RTX 4090 (24 GB) and a share of 31 threads of
+an EPYC 9534, one request at a time, llama.cpp b12675 built for CUDA. llama.cpp placed the layers by itself: all
+48 on the card, with the experts of 37 of them and part of one more, 62 GB of the file's 120, left in system
+memory. `-t 24`, and the draft flags as in [Use](#use). The prompts are 96 of the held-out test prompts, one of
+each of the 24 kinds under each sampler setting, and replies are cut at 512 tokens. The draft's length and
+threshold were chosen beforehand on 18 other test prompts. Tokens per second while generating:
 
-- **Against the stock 0.8B** of the same precision a pass costs the same, so the gain in tokens per pass is the
-  gain in tokens per second.
-- **Against no draft**, measure first. On one GPU a hybrid Qwen target can run slower in llama.cpp with a draft
-  than without ([llama.cpp issue 32776](https://github.com/ggml-org/llama.cpp/issues/32776)): Qwen3.5-4B with the
-  stock 0.8B ran at about a quarter of its no-draft speed on one RTX A6000. A draft pays where a pass of the
-  target is slow next to a draft step, as it is when the target is spread over several GPUs or machines.
+|                                                                                                                                    | Greedy   | Temperature 1.0, top-p 0.95, top-k 20 | The same, thinking on | Temperature 0.7, top-p 0.8, top-k 20 |
+| ---------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------- | --------------------- | ------------------------------------ |
+| stock Qwen3.5-0.8B, Q4_K_M ([bartowski's](https://huggingface.co/bartowski/Qwen_Qwen3.5-0.8B-GGUF)), up to 8 tokens, threshold 0.9 | 39.8     | 39.4                                  | 38.7                  | 41.1                                 |
+| **this draft, Q4_K_M, up to 8 tokens, threshold 0.9**                                                                              | **42.4** | **40.8**                              | **41.2**              | **42.8**                             |
+| this draft, Q4_K_M, 4 tokens every time                                                                                            | 31.0     | 30.4                                  | 28.9                  | 32.2                                 |
+| the target's own MTP head, 3 tokens drafted                                                                                        | 75.0     | 69.0                                  | 68.2                  | 72.4                                 |
+
+- **Where a separate draft can pay** is a runtime that takes back the rejected part of a draft without saving and
+restoring the target's state, serving a target whose pass costs far more than a draft step. On these two
+machines a pass took 17 and 13 ms. A target split over several machines, and several requests at once, were
+not timed.
 
 ## Training
 
@@ -167,18 +190,19 @@ third to its source, SystemChat-2.0, whose card says Apache-2.0.
 
 ## Limits
 
-- **It has not been run next to Flash-Next in a live server.** Acceptance was measured by replay, as above. What
-  was checked on the files: the GGUF header passes llama.cpp's draft and target compatibility check against the
-  target file's header, with the same 248,320 tokens, token types and merges. Drafts made with the same converter
-  ran in llama-server b12675 with Qwen3.5-4B as the target, and the share of drafted tokens the server accepted
-  was within 5 points of what replay predicted.
+- **Two live runs, one runtime.** It was served next to Flash-Next on two rented machines ([Speed](#speed)), in
+llama.cpp b12675, and in v1.1.1 on the four-GPU one: the Q4_K_M files of both models, one request at a time,
+96 prompts. Those runs bear out the share of drafted tokens accepted. Neither made the target faster. The
+figures in [Results](#results) are from replay.
 - **One target file.** The teacher was the Q4_K_M at the revision above. Acceptance against other quantisations
-  of Flash-Next, or its full-precision weights, was not measured.
+of Flash-Next, or its full-precision weights, was not measured.
 - **Not a model for use alone.** Training matched a larger model's distribution, and nothing was done to keep or
-  test its quality as an assistant.
+test its quality as an assistant.
 - **Output can differ with a draft.** In llama.cpp, greedy text decoded with a draft is not always identical to
-  greedy text decoded without one for this model family: verifying several positions in a batch does not
-  reproduce one-token decoding exactly. That is not particular to this draft.
+greedy text decoded without one for this model family: verifying several positions in a batch does not
+reproduce one-token decoding exactly. That is not particular to this draft: on the one-card machine, 20 of 24
+greedy replies of up to 512 tokens differed from the no-draft run's with this draft, 20 with the stock draft
+and 20 with the MTP head.
 - **Text only**, replies of up to 1,024 tokens and prompts of up to 3,000.
 
 ## Licence

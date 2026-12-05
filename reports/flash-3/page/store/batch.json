@@ -1,0 +1,250 @@
+[
+ {
+  "op": "set",
+  "collection": "dash",
+  "doc_id": "meta",
+  "data": {
+   "title": "Flash-3 Pilot Outcome",
+   "lang": "en"
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "arms",
+  "data": {
+   "title": "Arms against the stock draft",
+   "description": "Each arm's last step and averaged weights against the stock draft, on every held-out set.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/7d9f936e9c60b78ea7617b29e5ea5813",
+    "name": "arms.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "pairs",
+  "data": {
+   "title": "One draft against another",
+   "description": "Two drafts on the same rollouts: breadth, depth, the loss, the rate, thinking text, the stock 2B.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/07a43f9931f755e3d667bd274751097b",
+    "name": "pairs.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "kinds",
+  "data": {
+   "title": "Gain by kind of text",
+   "description": "Gains over the stock draft by kind of text, on the new test set and the checking half of the new eval.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/02513186d629f5ca0ddfac1c404834eb",
+    "name": "kinds.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "curve",
+  "data": {
+   "title": "Learning curve",
+   "description": "Arm 1's averaged weights at each checkpoint of its pass, and flash-2's four sizes of data.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/c60758443fdd37725a94adc3b3e9652d",
+    "name": "curve.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "paths",
+  "data": {
+   "title": "Checkpoints on selection rollouts",
+   "description": "Each arm's score at eleven checkpoints, on the rollouts training reads.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/9fdb615710b8706d301fd4f7ea74fd51",
+    "name": "paths.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "files",
+  "data": {
+   "title": "Draft files against today's file",
+   "description": "Each file of the stock draft, flash-2's checkpoint and the final draft against the file the mesh loads today.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/8b73fe979da1a2589fa8b53382f9fd46",
+    "name": "files.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "final",
+  "data": {
+   "title": "The final draft",
+   "description": "The chosen arm's averaged weights on every held-out set, and its files against today's file.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/fc357eca666afccd13e2b18007a09955",
+    "name": "final.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "questions",
+  "data": {
+   "title": "The plan's questions",
+   "description": "What each question of the plan asked and what the run measured.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/fd013edfe252e3bba611bd26547133e4",
+    "name": "questions.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "ring",
+  "data": {
+   "title": "Speed projected on the ring",
+   "description": "Tokens per pass with flash-1's measured ring times: speed against no draft.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/25f382213f847186b8871207c53e568e",
+    "name": "ring.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "machines",
+  "data": {
+   "title": "Rented machines",
+   "description": "Hours and cost of each rented machine, and the total by the account's credit.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/8b52698a03b61c700939a6b96f13e3ba",
+    "name": "machines.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "datasets",
+  "doc_id": "recording",
+  "data": {
+   "title": "What was recorded",
+   "description": "Rollouts and tokens the target wrote, by kind of text and sampler profile.",
+   "source": {
+    "kind": "file",
+    "url": "/_blob/2f4c4040359ec2cf3839fc9be9cce979",
+    "name": "recording.json",
+    "format": "json"
+   },
+   "updated": {
+    "at": "2026-12-04T23:36:27+01:00",
+    "by": "Claude"
+   },
+   "fixed": true
+  },
+  "if_version": 1
+ },
+ {
+  "op": "set",
+  "collection": "files",
+  "doc_id": "index.html",
+  "file_path": "/Users/cyborg97/draftqwen3508b/reports/flash-3/page/store/files-index.json",
+  "if_version": 1
+ }
+]

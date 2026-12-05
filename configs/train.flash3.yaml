@@ -1,0 +1,51 @@
+# Run flash-3's fine-tune: draftkit train configs/train.flash3.yaml --arms a1-lk,a2-mix --out DIR --eval-old OLD
+# (OLD: flash-1's rollouts). One pass over text that is all new, and nothing chosen on eval: an arm keeps its last
+# step and a running average of its weights (reports/flash-3/plan.md, section 5). What is not said here is
+# configs/train.yaml's, as run flash-2 left it (reports/flash-2/report.md, section 1.1).
+model: Qwen/Qwen3.5-0.8B
+revision: 2fc06364715b967f1860aea9cf38778875588b17
+lr: 2.0e-6                # flash-2's best of 1e-6 to 1.6e-5; arms 3 and 4 try 1e-6 and 4e-6
+warmup_steps: 100         # steps, not a share of the run (an eighth of it at most)
+weight_decay: 0.01
+clip: 1.0
+seq_len: 4096             # input tokens: the new sources have prompts of up to 3,000, and a reply has 1,024 at most
+positions_per_micro: 4096 # loss positions per micro-batch
+input_tokens_per_micro: 24576  # and at most this much padded input, its rollouts times the longest: six of 4,096
+micro_per_step: 1         # 2,700 to 4,900 steps for a pass over 12M to 22M tokens
+forward_parts: 3          # a micro-batch runs as three forwards of rollouts of similar length: the same step, and
+                          # 1.86 input tokens per loss position where one padded tensor of them has 3.05
+logit_chunk: 1024         # positions whose logits exist at once (4,096 x 248,320 in float32 is 4 GB)
+epochs: 1                 # flash-2's second pass memorised; every batch of a single pass is new text
+checkpoints_per_epoch: 10
+gradient_checkpointing: true
+ema: 0.999                # a running average of the trained weights: scored at every checkpoint, saved as final-ema.
+                          # A ceiling the arms never reach: the average keeps min(ema, (1 + step) / (10 + step)) of
+                          # itself, which is under 0.999 until step 8,990, so at a checkpoint it is an average of
+                          # about the last tenth of the steps so far
+loss: lk-served           # the base loss (plan, 5.1), where train.yaml has mix; every arm below names its own
+replay_rollouts: 800      # the old set: 400 greedy and 400 mesh-default eval rollouts of flash-1, as flash-2 scored
+
+losses:                   # weights of KL, TVD and the cross-entropy on the teacher's top token
+  mix:       {w_kl: 0.5, w_tv: 0.5, w_ce: 0.0}
+  # on the distribution the mesh draws from (each rollout's top-k, temperature and top-p), for rules B and C:
+  lk-served: {eta: 3.0}             # KL giving way to TVD as acceptance rises
+  tvd-ce:    {eta: 50.0, w_ce: 0.1} # TVD alone (a large eta), nine parts to one of cross-entropy on the top token
+
+# The arms (plan, 5.2). An arm is this file with its own keys over it, on its own train rollouts: sources keeps those
+# sources and drop_profiles drops those profiles; max_tokens caps the written tokens and max_tokens_as caps them at
+# what that arm's rollouts hold, by a random draw of what the filters leave. T, the tokens of a7-old6, is known only
+# once the recording has ended: max_tokens_as is why no number for it is in this file. keep leaves the weights scored
+# at each checkpoint in <arm>/ckpt-<step> until infra/pilot.sh has replayed them: the learning curve by source.
+arms:
+  a1-lk:        {loss: lk-served, lr: 2.0e-6, keep: true}  # the reference: broader and deeper data, flash-2's recipe
+  a2-mix:       {loss: mix, lr: 2.0e-6}         # whether the two losses stay level at the new size
+  a3-lk-lr1e-6: {loss: lk-served, lr: 1.0e-6}   # where the best rate is at five to ten times the steps
+  a4-lk-lr4e-6: {loss: lk-served, lr: 4.0e-6}
+  # a term aimed at the top token, which both rules read once the draft's temperature is a setting; half the tokens
+  # (11.0e+6: YAML reads 11.0e6 as text; the trainer takes either)
+  a5-tvdce:     {loss: tvd-ce, lr: 2.0e-6, max_tokens: 11.0e+6}
+  # what thinking text gives or costs ordinary text: arm 8 without it, T tokens
+  a6-nothink:   {loss: lk-served, lr: 2.0e-6, drop_profiles: [thinking], max_tokens_as: a7-old6}
+  # breadth at equal tokens, read on the new eval: the six old sources, all T tokens of them, against all 24
+  a7-old6:      {loss: lk-served, lr: 2.0e-6, sources: [ultrachat, oasst2, dolly, magicoder, gsm8k, aya]}
+  a8-all24:     {loss: lk-served, lr: 2.0e-6, max_tokens_as: a7-old6}

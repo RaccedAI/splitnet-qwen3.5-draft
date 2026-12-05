@@ -1,0 +1,1249 @@
+{
+ "manifest": "runs/flash-3/manifest/prompts.jsonl",
+ "config": "configs/prompts.flash3.yaml",
+ "sha256": "0009b14d077985584964471dcc6d591ccb01651c0b7989ec624a09cf5bb25f37",
+ "lines": 102620,
+ "lines_by_split": {
+  "eval": 1321,
+  "test": 899,
+  "transfer": 400,
+  "train": 100000
+ },
+ "prompts_by_split": {
+  "eval": 480,
+  "test": 320,
+  "transfer": 150,
+  "train": 100000
+ },
+ "lines_by_split_and_profile": {
+  "train": {
+   "thinking": 34879,
+   "mesh-default": 45065,
+   "greedy": 10072,
+   "card-instruct": 9984
+  },
+  "eval": {
+   "greedy": 480,
+   "mesh-default": 480,
+   "card-instruct": 183,
+   "thinking": 178
+  },
+  "test": {
+   "card-instruct": 123,
+   "mesh-default": 320,
+   "greedy": 320,
+   "thinking": 136
+  },
+  "transfer": {
+   "greedy": 150,
+   "mesh-default": 150,
+   "card-instruct": 54,
+   "thinking": 46
+  }
+ },
+ "train_lines_by_language": {
+  "English": 75989,
+  "Spanish": 3137,
+  "Russian": 2051,
+  "Chinese": 1856,
+  "Portuguese": 1762,
+  "French": 1691,
+  "Arabic": 1673,
+  "Vietnamese": 1631,
+  "Japanese": 1622,
+  "German": 1608,
+  "Italian": 1478,
+  "Korean": 1476,
+  "Turkish": 1457,
+  "Sinhala": 217,
+  "Plateau Malagasy": 215,
+  "Tamil": 204,
+  "Yoruba": 169,
+  "Standard Malay": 157,
+  "Moroccan Arabic": 138,
+  "Telugu": 127,
+  "Kyrgyz": 114,
+  "Somali": 105,
+  "Panjabi": 103,
+  "Catalan": 84,
+  "Thai": 75,
+  "Gujarati": 71,
+  "Nepali": 62,
+  "Marathi": 52,
+  "Basque": 50,
+  "Hausa": 49,
+  "Ukrainian": 46,
+  "Polish": 41,
+  "Wolof": 37,
+  "Malayalam": 30,
+  "Zulu": 28,
+  "Dutch": 28,
+  "Bengali": 26,
+  "Finnish": 23,
+  "Shona": 22,
+  "Swedish": 22,
+  "Igbo": 22,
+  "Filipino": 21,
+  "Iranian Persian": 18,
+  "Nyanja": 17,
+  "Amharic": 17,
+  "Irish": 15,
+  "Cebuano": 15,
+  "Hindi": 15,
+  "Indonesian": 14,
+  "Greek": 12,
+  "Southern Pashto": 10,
+  "Urdu": 10,
+  "Hungarian": 10,
+  "Egyptian Arabic": 9,
+  "Burmese": 9,
+  "Lithuanian": 9,
+  "Danish": 8,
+  "Xhosa": 7,
+  "Esperanto": 6,
+  "Swahili": 6,
+  "Sindhi": 5,
+  "Kannada": 5,
+  "Javanese": 3,
+  "Tosk Albanian": 2,
+  "Serbian": 2,
+  "Czech": 1,
+  "Hebrew": 1,
+  "Ta'izzi-Adeni Arabic": 1,
+  "Sundanese": 1,
+  "Central Kurdish": 1,
+  "Northern Sotho": 1,
+  "Haitian": 1
+ },
+ "train_lines_by_language_first_20000": {
+  "English": 15312,
+  "Spanish": 556,
+  "Chinese": 393,
+  "Russian": 385,
+  "Arabic": 339,
+  "French": 339,
+  "Vietnamese": 337,
+  "Portuguese": 333,
+  "Japanese": 331,
+  "Turkish": 306,
+  "Italian": 295,
+  "German": 292,
+  "Korean": 288,
+  "Sinhala": 52,
+  "Plateau Malagasy": 38,
+  "Tamil": 36,
+  "Standard Malay": 31,
+  "Moroccan Arabic": 26,
+  "Yoruba": 24,
+  "Kyrgyz": 23,
+  "Catalan": 22,
+  "Telugu": 19,
+  "Thai": 19,
+  "Panjabi": 18,
+  "Somali": 16,
+  "Nepali": 15,
+  "Hausa": 12,
+  "Ukrainian": 12,
+  "Gujarati": 10,
+  "Marathi": 8,
+  "Bengali": 8,
+  "Wolof": 8,
+  "Nyanja": 7,
+  "Malayalam": 7,
+  "Dutch": 7,
+  "Basque": 7,
+  "Iranian Persian": 6,
+  "Polish": 6,
+  "Irish": 4,
+  "Egyptian Arabic": 4,
+  "Greek": 4,
+  "Filipino": 4,
+  "Igbo": 4,
+  "Cebuano": 4,
+  "Zulu": 4,
+  "Swedish": 3,
+  "Hindi": 3,
+  "Esperanto": 2,
+  "Shona": 2,
+  "Finnish": 2,
+  "Indonesian": 2,
+  "Danish": 2,
+  "Sindhi": 2,
+  "Xhosa": 2,
+  "Amharic": 2,
+  "Swahili": 1,
+  "Southern Pashto": 1,
+  "Tosk Albanian": 1,
+  "Hungarian": 1,
+  "Urdu": 1,
+  "Javanese": 1,
+  "Kannada": 1
+ },
+ "train_lines_by_language_first_40000": {
+  "English": 30454,
+  "Spanish": 1206,
+  "Russian": 838,
+  "Chinese": 780,
+  "Portuguese": 703,
+  "Arabic": 670,
+  "French": 667,
+  "Vietnamese": 642,
+  "Japanese": 634,
+  "German": 605,
+  "Italian": 595,
+  "Turkish": 589,
+  "Korean": 588,
+  "Sinhala": 85,
+  "Tamil": 80,
+  "Plateau Malagasy": 80,
+  "Standard Malay": 67,
+  "Yoruba": 67,
+  "Kyrgyz": 54,
+  "Telugu": 51,
+  "Moroccan Arabic": 50,
+  "Somali": 40,
+  "Thai": 40,
+  "Panjabi": 38,
+  "Catalan": 36,
+  "Nepali": 27,
+  "Gujarati": 26,
+  "Ukrainian": 23,
+  "Hausa": 22,
+  "Basque": 21,
+  "Marathi": 19,
+  "Wolof": 15,
+  "Bengali": 14,
+  "Polish": 14,
+  "Malayalam": 13,
+  "Swedish": 11,
+  "Dutch": 11,
+  "Nyanja": 9,
+  "Iranian Persian": 8,
+  "Filipino": 8,
+  "Cebuano": 8,
+  "Irish": 7,
+  "Zulu": 7,
+  "Amharic": 7,
+  "Finnish": 7,
+  "Shona": 6,
+  "Greek": 6,
+  "Igbo": 6,
+  "Egyptian Arabic": 5,
+  "Indonesian": 5,
+  "Hindi": 5,
+  "Danish": 4,
+  "Sindhi": 4,
+  "Swahili": 3,
+  "Hungarian": 3,
+  "Xhosa": 3,
+  "Urdu": 3,
+  "Esperanto": 2,
+  "Southern Pashto": 2,
+  "Kannada": 2,
+  "Burmese": 2,
+  "Tosk Albanian": 1,
+  "Javanese": 1,
+  "Ta'izzi-Adeni Arabic": 1
+ },
+ "sources": {
+  "ultrachat": {
+   "repo": "HuggingFaceH4/ultrachat_200k",
+   "revision": "8049631c405ae6576f93f445c6b8166f76f5505a",
+   "licence": "MIT",
+   "share": 0.07,
+   "data_files": null,
+   "rows_available": 207865,
+   "prompts": {
+    "test": 22,
+    "train": 7000
+   },
+   "lines": {
+    "test": 63,
+    "train": 7000
+   },
+   "train_lines_by_profile": {
+    "mesh-default": 3196,
+    "greedy": 712,
+    "thinking": 2387,
+    "card-instruct": 705
+   },
+   "train_lines_first_20000": 1423,
+   "train_lines_first_40000": 2830,
+   "prompt_tokens_median": 100.0,
+   "prompt_tokens_p95": 785.9499999999998,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 7000
+   }
+  },
+  "oasst2": {
+   "repo": "OpenAssistant/oasst2",
+   "revision": "179dd21fc55192153d94adb0e0ce8f69e222bf75",
+   "licence": "Apache-2.0",
+   "share": 0.05,
+   "data_files": null,
+   "rows_available": 13162,
+   "prompts": {
+    "test": 16,
+    "train": 5000
+   },
+   "lines": {
+    "test": 43,
+    "train": 5000
+   },
+   "train_lines_by_profile": {
+    "thinking": 1821,
+    "card-instruct": 496,
+    "mesh-default": 2185,
+    "greedy": 498
+   },
+   "train_lines_first_20000": 961,
+   "train_lines_first_40000": 2002,
+   "prompt_tokens_median": 30.0,
+   "prompt_tokens_p95": 92.0,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 1989,
+    "Spanish": 1541,
+    "Russian": 413,
+    "Chinese": 244,
+    "German": 195,
+    "French": 142,
+    "Portuguese": 93,
+    "Catalan": 84,
+    "Thai": 64,
+    "Italian": 50,
+    "Ukrainian": 37,
+    "Japanese": 36,
+    "Basque": 31,
+    "Polish": 22,
+    "Vietnamese": 16,
+    "Arabic": 9,
+    "Hungarian": 8,
+    "Esperanto": 6,
+    "Danish": 6,
+    "Finnish": 5,
+    "Turkish": 4,
+    "Dutch": 3,
+    "Czech": 1,
+    "Hebrew": 1
+   }
+  },
+  "dolly": {
+   "repo": "databricks/databricks-dolly-15k",
+   "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
+   "licence": "CC-BY-SA-3.0",
+   "share": 0.03,
+   "data_files": null,
+   "rows_available": 15011,
+   "prompts": {
+    "test": 10,
+    "train": 3000
+   },
+   "lines": {
+    "test": 28,
+    "train": 3000
+   },
+   "train_lines_by_profile": {
+    "thinking": 1040,
+    "mesh-default": 1362,
+    "card-instruct": 302,
+    "greedy": 296
+   },
+   "train_lines_first_20000": 614,
+   "train_lines_first_40000": 1244,
+   "prompt_tokens_median": 28.0,
+   "prompt_tokens_p95": 402.0,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 3000
+   }
+  },
+  "magicoder": {
+   "repo": "ise-uiuc/Magicoder-OSS-Instruct-75K",
+   "revision": "5f839b1f368a76b161028bb9edff055db34022b2",
+   "licence": "MIT",
+   "share": 0.07,
+   "data_files": null,
+   "rows_available": 75197,
+   "prompts": {
+    "test": 22,
+    "train": 7000
+   },
+   "lines": {
+    "test": 59,
+    "train": 7000
+   },
+   "train_lines_by_profile": {
+    "thinking": 2429,
+    "mesh-default": 3138,
+    "card-instruct": 710,
+    "greedy": 723
+   },
+   "train_lines_first_20000": 1401,
+   "train_lines_first_40000": 2802,
+   "prompt_tokens_median": 269.0,
+   "prompt_tokens_p95": 465.9499999999998,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 7000
+   }
+  },
+  "gsm8k": {
+   "repo": "openai/gsm8k",
+   "revision": "740312add88f781978c0658806c59bc2815b9866",
+   "licence": "MIT",
+   "share": 0.05,
+   "data_files": null,
+   "rows_available": 7473,
+   "prompts": {
+    "test": 16,
+    "train": 5000
+   },
+   "lines": {
+    "test": 46,
+    "train": 5000
+   },
+   "train_lines_by_profile": {
+    "mesh-default": 2273,
+    "thinking": 1725,
+    "card-instruct": 496,
+    "greedy": 506
+   },
+   "train_lines_first_20000": 1049,
+   "train_lines_first_40000": 2039,
+   "prompt_tokens_median": 67.0,
+   "prompt_tokens_p95": 112.0,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 5000
+   }
+  },
+  "aya": {
+   "repo": "CohereLabs/aya_dataset",
+   "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+   "licence": "Apache-2.0",
+   "share": 0.03,
+   "data_files": null,
+   "rows_available": 198418,
+   "prompts": {
+    "test": 10,
+    "train": 3000
+   },
+   "lines": {
+    "test": 27,
+    "train": 3000
+   },
+   "train_lines_by_profile": {
+    "greedy": 286,
+    "mesh-default": 1372,
+    "thinking": 1024,
+    "card-instruct": 318
+   },
+   "train_lines_first_20000": 570,
+   "train_lines_first_40000": 1176,
+   "prompt_tokens_median": 38.5,
+   "prompt_tokens_p95": 322.09999999999945,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "Sinhala": 217,
+    "Plateau Malagasy": 215,
+    "Tamil": 204,
+    "Yoruba": 169,
+    "Standard Malay": 157,
+    "Portuguese": 150,
+    "Moroccan Arabic": 138,
+    "Vietnamese": 131,
+    "Telugu": 127,
+    "Kyrgyz": 114,
+    "Somali": 105,
+    "Panjabi": 103,
+    "Japanese": 89,
+    "Arabic": 85,
+    "Turkish": 72,
+    "Gujarati": 71,
+    "Spanish": 69,
+    "Chinese": 65,
+    "Nepali": 62,
+    "Marathi": 52,
+    "Hausa": 49,
+    "Wolof": 37,
+    "Malayalam": 30,
+    "Zulu": 28,
+    "Bengali": 26,
+    "Dutch": 25,
+    "Shona": 22,
+    "Swedish": 22,
+    "Igbo": 22,
+    "Filipino": 21,
+    "Basque": 19,
+    "Polish": 19,
+    "Iranian Persian": 18,
+    "Finnish": 18,
+    "Nyanja": 17,
+    "Amharic": 17,
+    "Irish": 15,
+    "French": 15,
+    "Cebuano": 15,
+    "Hindi": 15,
+    "Indonesian": 14,
+    "Greek": 12,
+    "Thai": 11,
+    "Southern Pashto": 10,
+    "Urdu": 10,
+    "Egyptian Arabic": 9,
+    "Ukrainian": 9,
+    "Burmese": 9,
+    "Lithuanian": 9,
+    "Italian": 8,
+    "Xhosa": 7,
+    "Swahili": 6,
+    "German": 6,
+    "Sindhi": 5,
+    "Kannada": 5,
+    "Russian": 5,
+    "Korean": 4,
+    "Javanese": 3,
+    "Tosk Albanian": 2,
+    "Serbian": 2,
+    "Danish": 2,
+    "Hungarian": 2,
+    "Ta'izzi-Adeni Arabic": 1,
+    "Sundanese": 1,
+    "Central Kurdish": 1,
+    "Northern Sotho": 1,
+    "Haitian": 1
+   }
+  },
+  "wildchat_en": {
+   "repo": "allenai/WildChat-1M",
+   "revision": "7d6490e462285cf85d91eabea0f9a954fbddcd1f",
+   "licence": "ODC-BY-1.0",
+   "share": 0.06,
+   "data_files": [
+    "data/train-00000-of-00014.parquet",
+    "data/train-00001-of-00014.parquet",
+    "data/train-00002-of-00014.parquet",
+    "data/train-00003-of-00014.parquet",
+    "data/train-00004-of-00014.parquet",
+    "data/train-00005-of-00014.parquet",
+    "data/train-00006-of-00014.parquet",
+    "data/train-00007-of-00014.parquet",
+    "data/train-00008-of-00014.parquet",
+    "data/train-00009-of-00014.parquet",
+    "data/train-00010-of-00014.parquet",
+    "data/train-00011-of-00014.parquet",
+    "data/train-00012-of-00014.parquet",
+    "data/train-00013-of-00014.parquet"
+   ],
+   "rows_available": 473202,
+   "prompts": {
+    "eval": 41,
+    "test": 19,
+    "train": 6000
+   },
+   "lines": {
+    "eval": 113,
+    "test": 57,
+    "train": 6000
+   },
+   "train_lines_by_profile": {
+    "card-instruct": 567,
+    "mesh-default": 2700,
+    "thinking": 2144,
+    "greedy": 589
+   },
+   "train_lines_first_20000": 1297,
+   "train_lines_first_40000": 2484,
+   "prompt_tokens_median": 149.0,
+   "prompt_tokens_p95": 1266.0500000000002,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0949,
+   "train_lines_by_language": {
+    "English": 6000
+   }
+  },
+  "wildchat_east": {
+   "repo": "allenai/WildChat-1M",
+   "revision": "7d6490e462285cf85d91eabea0f9a954fbddcd1f",
+   "licence": "ODC-BY-1.0",
+   "share": 0.06,
+   "data_files": [
+    "data/train-00000-of-00014.parquet",
+    "data/train-00001-of-00014.parquet",
+    "data/train-00002-of-00014.parquet",
+    "data/train-00003-of-00014.parquet",
+    "data/train-00004-of-00014.parquet",
+    "data/train-00005-of-00014.parquet",
+    "data/train-00006-of-00014.parquet",
+    "data/train-00007-of-00014.parquet",
+    "data/train-00008-of-00014.parquet",
+    "data/train-00009-of-00014.parquet",
+    "data/train-00010-of-00014.parquet",
+    "data/train-00011-of-00014.parquet",
+    "data/train-00012-of-00014.parquet",
+    "data/train-00013-of-00014.parquet"
+   ],
+   "rows_available": 130299,
+   "prompts": {
+    "eval": 41,
+    "test": 19,
+    "train": 6000
+   },
+   "lines": {
+    "eval": 111,
+    "test": 50,
+    "train": 6000
+   },
+   "train_lines_by_profile": {
+    "mesh-default": 2684,
+    "thinking": 2070,
+    "greedy": 622,
+    "card-instruct": 624
+   },
+   "train_lines_first_20000": 1220,
+   "train_lines_first_40000": 2409,
+   "prompt_tokens_median": 43.0,
+   "prompt_tokens_p95": 946.4500000000016,
+   "share_system": 0.0,
+   "share_multi_turn": 0.1738,
+   "train_lines_by_language": {
+    "Chinese": 1547,
+    "Japanese": 1497,
+    "Vietnamese": 1484,
+    "Korean": 1472
+   }
+  },
+  "wildchat_west": {
+   "repo": "allenai/WildChat-1M",
+   "revision": "7d6490e462285cf85d91eabea0f9a954fbddcd1f",
+   "licence": "ODC-BY-1.0",
+   "share": 0.06,
+   "data_files": [
+    "data/train-00000-of-00014.parquet",
+    "data/train-00001-of-00014.parquet",
+    "data/train-00002-of-00014.parquet",
+    "data/train-00003-of-00014.parquet",
+    "data/train-00004-of-00014.parquet",
+    "data/train-00005-of-00014.parquet",
+    "data/train-00006-of-00014.parquet",
+    "data/train-00007-of-00014.parquet",
+    "data/train-00008-of-00014.parquet",
+    "data/train-00009-of-00014.parquet",
+    "data/train-00010-of-00014.parquet",
+    "data/train-00011-of-00014.parquet",
+    "data/train-00012-of-00014.parquet",
+    "data/train-00013-of-00014.parquet"
+   ],
+   "rows_available": 62526,
+   "prompts": {
+    "eval": 41,
+    "test": 19,
+    "train": 6000
+   },
+   "lines": {
+    "eval": 115,
+    "test": 57,
+    "train": 6000
+   },
+   "train_lines_by_profile": {
+    "mesh-default": 2756,
+    "thinking": 2080,
+    "card-instruct": 587,
+    "greedy": 577
+   },
+   "train_lines_first_20000": 1146,
+   "train_lines_first_40000": 2359,
+   "prompt_tokens_median": 46.0,
+   "prompt_tokens_p95": 1143.2000000000007,
+   "share_system": 0.0,
+   "share_multi_turn": 0.1546,
+   "train_lines_by_language": {
+    "French": 1534,
+    "Spanish": 1527,
+    "Portuguese": 1519,
+    "Italian": 1420
+   }
+  },
+  "wildchat_mid": {
+   "repo": "allenai/WildChat-1M",
+   "revision": "7d6490e462285cf85d91eabea0f9a954fbddcd1f",
+   "licence": "ODC-BY-1.0",
+   "share": 0.06,
+   "data_files": [
+    "data/train-00000-of-00014.parquet",
+    "data/train-00001-of-00014.parquet",
+    "data/train-00002-of-00014.parquet",
+    "data/train-00003-of-00014.parquet",
+    "data/train-00004-of-00014.parquet",
+    "data/train-00005-of-00014.parquet",
+    "data/train-00006-of-00014.parquet",
+    "data/train-00007-of-00014.parquet",
+    "data/train-00008-of-00014.parquet",
+    "data/train-00009-of-00014.parquet",
+    "data/train-00010-of-00014.parquet",
+    "data/train-00011-of-00014.parquet",
+    "data/train-00012-of-00014.parquet",
+    "data/train-00013-of-00014.parquet"
+   ],
+   "rows_available": 121771,
+   "prompts": {
+    "eval": 41,
+    "test": 19,
+    "train": 6000
+   },
+   "lines": {
+    "eval": 109,
+    "test": 55,
+    "train": 6000
+   },
+   "train_lines_by_profile": {
+    "thinking": 2120,
+    "greedy": 560,
+    "mesh-default": 2722,
+    "card-instruct": 598
+   },
+   "train_lines_first_20000": 1175,
+   "train_lines_first_40000": 2391,
+   "prompt_tokens_median": 74.5,
+   "prompt_tokens_p95": 2726.0,
+   "share_system": 0.0,
+   "share_multi_turn": 0.1403,
+   "train_lines_by_language": {
+    "Russian": 1633,
+    "Arabic": 1579,
+    "German": 1407,
+    "Turkish": 1381
+   }
+  },
+  "nemotron_tool": {
+   "repo": "nvidia/Nemotron-Post-Training-Dataset-v1",
+   "revision": "74e23eb6f830fef4a9e96a92f6f6262214cbb9a8",
+   "licence": "CC-BY-4.0",
+   "share": 0.05,
+   "data_files": [
+    "data/tool-00000-of-00013.parquet",
+    "data/tool-00006-of-00013.parquet",
+    "data/tool-00012-of-00013.parquet"
+   ],
+   "rows_available": 71551,
+   "prompts": {
+    "eval": 34,
+    "test": 16,
+    "train": 5000
+   },
+   "lines": {
+    "eval": 98,
+    "test": 39,
+    "train": 5000
+   },
+   "train_lines_by_profile": {
+    "thinking": 1737,
+    "mesh-default": 2286,
+    "card-instruct": 503,
+    "greedy": 474
+   },
+   "train_lines_first_20000": 1035,
+   "train_lines_first_40000": 2013,
+   "prompt_tokens_median": 680.0,
+   "prompt_tokens_p95": 1887.2000000000007,
+   "share_system": 1.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 5000
+   }
+  },
+  "nemotron_stem": {
+   "repo": "nvidia/Nemotron-Post-Training-Dataset-v1",
+   "revision": "74e23eb6f830fef4a9e96a92f6f6262214cbb9a8",
+   "licence": "CC-BY-4.0",
+   "share": 0.045,
+   "data_files": [
+    "data/stem-00000-of-00660.parquet",
+    "data/stem-00220-of-00660.parquet",
+    "data/stem-00440-of-00660.parquet",
+    "data/stem-00659-of-00660.parquet"
+   ],
+   "rows_available": 125225,
+   "prompts": {
+    "eval": 31,
+    "test": 14,
+    "train": 4500
+   },
+   "lines": {
+    "eval": 85,
+    "test": 40,
+    "train": 4500
+   },
+   "train_lines_by_profile": {
+    "thinking": 1604,
+    "greedy": 434,
+    "mesh-default": 2034,
+    "card-instruct": 428
+   },
+   "train_lines_first_20000": 878,
+   "train_lines_first_40000": 1751,
+   "prompt_tokens_median": 188.0,
+   "prompt_tokens_p95": 419.8000000000002,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 4500
+   }
+  },
+  "agentinstruct_code": {
+   "repo": "microsoft/orca-agentinstruct-1M-v1",
+   "revision": "86d609183249ff8037eae33d76ebca3af9390ea8",
+   "licence": "CDLA-Permissive-2.0",
+   "share": 0.045,
+   "data_files": [
+    "data/code_-00000-of-00002.parquet",
+    "data/code_-00001-of-00002.parquet"
+   ],
+   "rows_available": 100000,
+   "prompts": {
+    "eval": 31,
+    "test": 14,
+    "train": 4500
+   },
+   "lines": {
+    "eval": 88,
+    "test": 39,
+    "train": 4500
+   },
+   "train_lines_by_profile": {
+    "mesh-default": 2042,
+    "thinking": 1578,
+    "card-instruct": 419,
+    "greedy": 461
+   },
+   "train_lines_first_20000": 895,
+   "train_lines_first_40000": 1788,
+   "prompt_tokens_median": 444.0,
+   "prompt_tokens_p95": 1301.0,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 4500
+   }
+  },
+  "text_to_sql": {
+   "repo": "gretelai/synthetic_text_to_sql",
+   "revision": "740ab236e64503fba51be1101df7a1be83bf455d",
+   "licence": "Apache-2.0",
+   "share": 0.03,
+   "data_files": [
+    "synthetic_text_to_sql_train.snappy.parquet"
+   ],
+   "rows_available": 100000,
+   "prompts": {
+    "eval": 21,
+    "test": 10,
+    "train": 3000
+   },
+   "lines": {
+    "eval": 58,
+    "test": 25,
+    "train": 3000
+   },
+   "train_lines_by_profile": {
+    "thinking": 1013,
+    "greedy": 321,
+    "mesh-default": 1342,
+    "card-instruct": 324
+   },
+   "train_lines_first_20000": 602,
+   "train_lines_first_40000": 1209,
+   "prompt_tokens_median": 142.0,
+   "prompt_tokens_p95": 267.0,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 3000
+   }
+  },
+  "numinamath": {
+   "repo": "AI-MO/NuminaMath-CoT",
+   "revision": "9d8d210c9f6a36c8f3cd84045668c9b7800ef517",
+   "licence": "Apache-2.0",
+   "share": 0.05,
+   "data_files": [
+    "data/train-00000-of-00005.parquet"
+   ],
+   "rows_available": 139774,
+   "prompts": {
+    "eval": 34,
+    "test": 16,
+    "train": 5000
+   },
+   "lines": {
+    "eval": 90,
+    "test": 49,
+    "train": 5000
+   },
+   "train_lines_by_profile": {
+    "thinking": 1706,
+    "mesh-default": 2243,
+    "greedy": 529,
+    "card-instruct": 522
+   },
+   "train_lines_first_20000": 981,
+   "train_lines_first_40000": 1984,
+   "prompt_tokens_median": 99.0,
+   "prompt_tokens_p95": 217.0,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 5000
+   }
+  },
+  "agentinstruct_logic": {
+   "repo": "microsoft/orca-agentinstruct-1M-v1",
+   "revision": "86d609183249ff8037eae33d76ebca3af9390ea8",
+   "licence": "CDLA-Permissive-2.0",
+   "share": 0.025,
+   "data_files": [
+    "data/brain_teaser-00000-of-00001.parquet",
+    "data/analytical_reasoning-00000-of-00001.parquet"
+   ],
+   "rows_available": 75000,
+   "prompts": {
+    "eval": 17,
+    "test": 8,
+    "train": 2500
+   },
+   "lines": {
+    "eval": 50,
+    "test": 26,
+    "train": 2500
+   },
+   "train_lines_by_profile": {
+    "greedy": 267,
+    "thinking": 849,
+    "mesh-default": 1119,
+    "card-instruct": 265
+   },
+   "train_lines_first_20000": 493,
+   "train_lines_first_40000": 988,
+   "prompt_tokens_median": 195.0,
+   "prompt_tokens_p95": 560.0,
+   "share_system": 0.1224,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 2500
+   }
+  },
+  "agentinstruct_rc": {
+   "repo": "microsoft/orca-agentinstruct-1M-v1",
+   "revision": "86d609183249ff8037eae33d76ebca3af9390ea8",
+   "licence": "CDLA-Permissive-2.0",
+   "share": 0.03,
+   "data_files": [
+    "data/rc-00000-of-00001.parquet"
+   ],
+   "rows_available": 50000,
+   "prompts": {
+    "eval": 21,
+    "test": 10,
+    "train": 3000
+   },
+   "lines": {
+    "eval": 58,
+    "test": 25,
+    "train": 3000
+   },
+   "train_lines_by_profile": {
+    "thinking": 1074,
+    "mesh-default": 1342,
+    "card-instruct": 296,
+    "greedy": 288
+   },
+   "train_lines_first_20000": 597,
+   "train_lines_first_40000": 1220,
+   "prompt_tokens_median": 822.0,
+   "prompt_tokens_p95": 1718.5,
+   "share_system": 0.4982,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 3000
+   }
+  },
+  "rag12000": {
+   "repo": "neural-bridge/rag-dataset-12000",
+   "revision": "586c0d0ddeb022fccd909c7b415cc2ca8660baa4",
+   "licence": "Apache-2.0",
+   "share": 0.025,
+   "data_files": [
+    "data/train-00000-of-00001-9df3a936e1f63191.parquet"
+   ],
+   "rows_available": 9598,
+   "prompts": {
+    "eval": 17,
+    "test": 8,
+    "train": 2500
+   },
+   "lines": {
+    "eval": 40,
+    "test": 23,
+    "train": 2500
+   },
+   "train_lines_by_profile": {
+    "thinking": 913,
+    "card-instruct": 229,
+    "mesh-default": 1103,
+    "greedy": 255
+   },
+   "train_lines_first_20000": 515,
+   "train_lines_first_40000": 971,
+   "prompt_tokens_median": 816.0,
+   "prompt_tokens_p95": 1423.7999999999997,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 2500
+   }
+  },
+  "billsum": {
+   "repo": "FiscalNote/billsum",
+   "revision": "3d8510441c06a3d9dfb32eb0d7f80151730bcc4f",
+   "licence": "CC0-1.0",
+   "share": 0.025,
+   "data_files": [
+    "data/train-00000-of-00001.parquet"
+   ],
+   "rows_available": 18949,
+   "prompts": {
+    "eval": 17,
+    "test": 8,
+    "train": 2500
+   },
+   "lines": {
+    "eval": 49,
+    "test": 21,
+    "train": 2500
+   },
+   "train_lines_by_profile": {
+    "thinking": 863,
+    "card-instruct": 262,
+    "mesh-default": 1124,
+    "greedy": 251
+   },
+   "train_lines_first_20000": 501,
+   "train_lines_first_40000": 988,
+   "prompt_tokens_median": 1761.0,
+   "prompt_tokens_p95": 2844.7999999999997,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 2500
+   }
+  },
+  "systemchats": {
+   "repo": "HuggingFaceTB/smoltalk",
+   "revision": "5feaf2fd3ffca7c237fc38d1861bc30365d48ffa",
+   "licence": "Apache-2.0",
+   "share": 0.03,
+   "data_files": [
+    "data/systemchats-30k/train-00000-of-00001.parquet"
+   ],
+   "rows_available": 34133,
+   "prompts": {
+    "eval": 21,
+    "test": 10,
+    "train": 3000
+   },
+   "lines": {
+    "eval": 63,
+    "test": 27,
+    "train": 3000
+   },
+   "train_lines_by_profile": {
+    "mesh-default": 1383,
+    "card-instruct": 289,
+    "thinking": 1013,
+    "greedy": 315
+   },
+   "train_lines_first_20000": 578,
+   "train_lines_first_40000": 1172,
+   "prompt_tokens_median": 58.0,
+   "prompt_tokens_p95": 424.5,
+   "share_system": 1.0,
+   "share_multi_turn": 0.1729,
+   "train_lines_by_language": {
+    "English": 3000
+   }
+  },
+  "smol_constraints": {
+   "repo": "HuggingFaceTB/smoltalk",
+   "revision": "5feaf2fd3ffca7c237fc38d1861bc30365d48ffa",
+   "licence": "Apache-2.0",
+   "share": 0.025,
+   "data_files": [
+    "data/smol-constraints/train-00000-of-00001.parquet"
+   ],
+   "rows_available": 34424,
+   "prompts": {
+    "eval": 17,
+    "test": 8,
+    "train": 2500
+   },
+   "lines": {
+    "eval": 47,
+    "test": 25,
+    "train": 2500
+   },
+   "train_lines_by_profile": {
+    "mesh-default": 1100,
+    "thinking": 882,
+    "card-instruct": 254,
+    "greedy": 264
+   },
+   "train_lines_first_20000": 501,
+   "train_lines_first_40000": 982,
+   "prompt_tokens_median": 77.0,
+   "prompt_tokens_p95": 146.79999999999973,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 2500
+   }
+  },
+  "smol_rewrite": {
+   "repo": "HuggingFaceTB/smoltalk",
+   "revision": "5feaf2fd3ffca7c237fc38d1861bc30365d48ffa",
+   "licence": "Apache-2.0",
+   "share": 0.025,
+   "data_files": [
+    "data/smol-rewrite/train-00000-of-00001.parquet"
+   ],
+   "rows_available": 53342,
+   "prompts": {
+    "eval": 17,
+    "test": 8,
+    "train": 2500
+   },
+   "lines": {
+    "eval": 46,
+    "test": 25,
+    "train": 2500
+   },
+   "train_lines_by_profile": {
+    "mesh-default": 1126,
+    "thinking": 860,
+    "greedy": 254,
+    "card-instruct": 260
+   },
+   "train_lines_first_20000": 499,
+   "train_lines_first_40000": 1019,
+   "prompt_tokens_median": 179.0,
+   "prompt_tokens_p95": 319.0,
+   "share_system": 1.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 2500
+   }
+  },
+  "agentinstruct_creative": {
+   "repo": "microsoft/orca-agentinstruct-1M-v1",
+   "revision": "86d609183249ff8037eae33d76ebca3af9390ea8",
+   "licence": "CDLA-Permissive-2.0",
+   "share": 0.03,
+   "data_files": [
+    "data/creative_content-00000-of-00001.parquet"
+   ],
+   "rows_available": 50000,
+   "prompts": {
+    "eval": 21,
+    "test": 10,
+    "train": 3000
+   },
+   "lines": {
+    "eval": 55,
+    "test": 27,
+    "train": 3000
+   },
+   "train_lines_by_profile": {
+    "mesh-default": 1343,
+    "thinking": 1047,
+    "card-instruct": 282,
+    "greedy": 328
+   },
+   "train_lines_first_20000": 584,
+   "train_lines_first_40000": 1210,
+   "prompt_tokens_median": 266.0,
+   "prompt_tokens_p95": 593.5,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 3000
+   }
+  },
+  "agentinstruct_edit": {
+   "repo": "microsoft/orca-agentinstruct-1M-v1",
+   "revision": "86d609183249ff8037eae33d76ebca3af9390ea8",
+   "licence": "CDLA-Permissive-2.0",
+   "share": 0.025,
+   "data_files": [
+    "data/text_modification-00000-of-00001.parquet"
+   ],
+   "rows_available": 50000,
+   "prompts": {
+    "eval": 17,
+    "test": 8,
+    "train": 2500
+   },
+   "lines": {
+    "eval": 46,
+    "test": 23,
+    "train": 2500
+   },
+   "train_lines_by_profile": {
+    "thinking": 900,
+    "mesh-default": 1090,
+    "card-instruct": 248,
+    "greedy": 262
+   },
+   "train_lines_first_20000": 485,
+   "train_lines_first_40000": 969,
+   "prompt_tokens_median": 998.0,
+   "prompt_tokens_p95": 1524.0,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {
+    "English": 2500
+   }
+  },
+  "wikitablequestions": {
+   "repo": "bentrevett/wikitablequestions",
+   "revision": "4e4db6979e08a2fd0f0f614befaf871cae9e7b1a",
+   "licence": "CC-BY-4.0",
+   "share": 0,
+   "data_files": [
+    "data/train-00000-of-00001.parquet"
+   ],
+   "rows_available": 11321,
+   "prompts": {
+    "transfer": 150
+   },
+   "lines": {
+    "transfer": 400
+   },
+   "train_lines_by_profile": {},
+   "train_lines_first_20000": 0,
+   "train_lines_first_40000": 0,
+   "prompt_tokens_median": 606.5,
+   "prompt_tokens_p95": 1907.9999999999977,
+   "share_system": 0.0,
+   "share_multi_turn": 0.0,
+   "train_lines_by_language": {}
+  }
+ },
+ "train_lines_non_english": 24011,
+ "note_languages": "Language per train line from the dataset's own column: WildChat 'language', aya 'language', oasst2 'lang' (codes mapped to names); every other source is English. Lines, not tokens."
+}

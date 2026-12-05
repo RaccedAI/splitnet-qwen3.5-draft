@@ -5,13 +5,18 @@
 #   infra/vast.sh rent <role> <run>   teacher | trainer | rehearsal | vllm. Shows the cheapest fitting offer, its price
 #                                     and the role's share of the run's estimate, asks, rents, attaches the key, ships
 #                                     this checkout, the run's manifest and the target's tokenizer, starts the bootstrap.
+#                                     trainer2, trainer3, ... are more trainers of the run, each under its own label
 #                                     MAX_DPH=<$/h> leaves out dearer offers: a price agreed to before (offers last minutes)
 #                                     MACHINE=<machine_id> asks for that machine alone: a faster card can cost less in all,
 #                                     and the search answers with a different 64 offers each call, so "cheapest" varies
+#                                     GPU_RAM=<MB> raises a trainer's (or the rehearsal's) floor of memory per GPU from
+#                                     24000, for arms that need a 48 GB card
 #   infra/vast.sh list [run]          id, label, GPU, price, status, ssh command (no run: everything on the account)
 #   infra/vast.sh hosts <run>         "role host port" per instance, for sync_pull.sh and collect.sh
 #   infra/vast.sh ssh <run> <role> [command...]
 #   infra/vast.sh destroy <run> [role]  refuses unless infra/collect.sh verify <run> [role] passed since the last pull
+#   infra/vast.sh stop <run> <role>   stops that instance: its GPUs are no longer billed, its disk is kept (and billed)
+#                                     until it is destroyed. For a machine whose files could not be brought home
 # Env: VAST_API_KEY (default: the file `vastai set api-key` writes), SSH_KEY (default ~/.ssh/id_ed25519, else
 # ~/.ssh/id_rsa; its .pub goes to each instance), TARGET_MODEL_DIR (default ../splitmeshai/models/
 # Qwen3.8-Flash-Next-Q4_K_M: the mesh's model dir, for the tokenizer and chat template), HF_TOKEN (read-only, only for
@@ -36,7 +41,8 @@ role() {
          and (.duration // 0) >= 4 * 86400'
       DISK=400 HOURS=40 ;;
     trainer | rehearsal)  # inet_up: its checkpoints are pulled
-      Q='{"num_gpus": {"eq": 1}, "gpu_ram": {"gte": 24000}, "disk_space": {"gte": 120}'
+      [ "${GPU_RAM:=24000}" -ge 24000 ] 2> /dev/null || die "GPU_RAM is MB per GPU, 24000 or more, not $GPU_RAM"
+      Q='{"num_gpus": {"eq": 1}, "gpu_ram": {"gte": '$GPU_RAM'}, "disk_space": {"gte": 120}'
       T='.cpu_ram >= 48000 and .inet_down >= 200 and .inet_up >= 200 and .inet_down_cost <= 0.01
          and .inet_up_cost <= 0.01 and (.reliability2 // .reliability) > 0.98'
       DISK=120 HOURS=8 ;;
@@ -44,7 +50,7 @@ role() {
       Q='{"num_gpus": {"eq": 2}, "gpu_ram": {"gte": 140000}, "disk_space": {"gte": 300}'
       T='.cpu_ram >= 96000 and .inet_down >= 500 and .inet_down_cost <= 0.01 and (.reliability2 // .reliability) > 0.98'
       DISK=300 HOURS=8 ;;
-    *) die "role is teacher, trainer, rehearsal or vllm, not $1" ;;
+    *) die "role is teacher, trainer (or trainer2, ...), rehearsal or vllm, not $1" ;;
   esac
   [ "$1" != rehearsal ] || HOURS=3
   # Every role trains or may: uv.lock's torch is built for CUDA 13 (a driver of 580 or later) and drops GPUs before
@@ -77,9 +83,11 @@ ssh_opts() {
 record() { mkdir -p "runs/$1/manifest" && echo "$2" >> "runs/$1/manifest/offers.jsonl"; }
 
 rent() {
-  local r=${1:-} run=${2:-} offers offer id info st host port body tdir=${TARGET_MODEL_DIR:-../splitmeshai/models/Qwen3.8-Flash-Next-Q4_K_M}
+  local r=${1:-} run=${2:-} kind offers offer id info st host port body tdir=${TARGET_MODEL_DIR:-../splitmeshai/models/Qwen3.8-Flash-Next-Q4_K_M}
   [[ $run =~ ^[a-z0-9-]{1,40}$ ]] || die "usage: infra/vast.sh rent <role> <run>   (run: lowercase letters, digits, -)"
-  role "$r"
+  kind=$r
+  [[ ! $r =~ ^trainer[0-9]+$ ]] || kind=trainer  # trainer2, ...: a trainer in all but its label, draft-<run>-<role>
+  role "$kind"
   [ -f "runs/$run/manifest/prompts.jsonl" ] || [ "$r" = rehearsal ] ||  # the rehearsal can build its own (rehearse.sh)
     die "no runs/$run/manifest/prompts.jsonl: build the prompt manifest first"
   [ "$r" = rehearsal ] || [ -f "$tdir/tokenizer.json" ] || die "no tokenizer in $tdir: set TARGET_MODEL_DIR"
@@ -119,7 +127,7 @@ rent() {
   local envs="ROLE=$r"
   [ "$r" != vllm ] || envs="$envs HF_TOKEN=${HF_TOKEN:?the vllm role needs a read-only HF_TOKEN for the gated FP8 weights}"
   # only the nohup command goes to the background (cd ... && cmd & would hold this ssh open until the bootstrap ends)
-  "${s[@]}" "$envs nohup bash /workspace/draft/infra/bootstrap_$([ "$r" = trainer ] && echo trainer || echo teacher).sh > /workspace/run/bootstrap.log 2>&1 < /dev/null &"
+  "${s[@]}" "$envs nohup bash /workspace/draft/infra/bootstrap_$([ "$kind" = trainer ] && echo trainer || echo teacher).sh > /workspace/run/bootstrap.log 2>&1 < /dev/null &"
   echo "bootstrap started; follow it with: infra/vast.sh ssh $run $r tail -f /workspace/run/bootstrap.log"
   echo "ssh -p $port root@$host"
 }
@@ -150,6 +158,20 @@ destroy() {
   return $rc
 }
 
+stop() {
+  local run=${1:-} role=${2:-} id label rest found
+  [ -n "$run" ] && [ -n "$role" ] || die "usage: infra/vast.sh stop <run> <role>"
+  found=$(instances "$run") || die "the vast.ai API did not answer: nothing was stopped; run stop again"
+  found=$(awk -F'\t' -v l="draft-$run-$role" '$2 == l' <<< "$found")
+  [ -n "$found" ] || die "no instance draft-$run-$role"
+  while IFS=$'\t' read -r id label rest; do
+    vast PUT "/v0/instances/$id/" -d '{"state": "stopped"}' | jq -e .success > /dev/null ||
+      die "could not stop $id ($label)"
+    echo "stopped $id ($label): its disk is kept, and billed, until infra/vast.sh destroy"
+    record "$run" "$(jq -cn --argjson id "$id" --argjson t "$(date +%s)" '{event: "stop", t: $t, id: $id}')"
+  done <<< "$found"
+}
+
 list() { instances "${1:-}" | awk -F'\t' '{printf "%s  %s  %sx %s  $%s/h  %s  ssh -p %s root@%s\n", $1, $2, $4, $3, $5, $6, $8, $7}'; }
 
 hosts() { # the last answer is kept in runs/<run>/hosts: pulls and ssh go on while the API is out of reach
@@ -174,7 +196,7 @@ ssh_to() {
 
 cmd=${1:-}
 [ $# -eq 0 ] || shift
-case $cmd in rent | list | hosts | ssh | destroy) ;; *) sed -n '2,16p' "$0"; exit 2 ;; esac
+case $cmd in rent | list | hosts | ssh | destroy | stop) ;; *) sed -n '2,21p' "$0"; exit 2 ;; esac
 command -v jq > /dev/null || die "needs jq (brew install jq)"
 KEY=${VAST_API_KEY:-$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/vastai/vast_api_key" 2> /dev/null || true)}
 [ -n "$KEY" ] || die "no vast.ai API key: set VAST_API_KEY, or save it once with: vastai set api-key <key>"

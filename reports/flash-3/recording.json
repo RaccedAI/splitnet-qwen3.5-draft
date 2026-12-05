@@ -1,0 +1,477 @@
+{
+ "train": {
+  "shards": 133,
+  "rollouts": 33250,
+  "tokens": 20065933,
+  "prompt_tokens": 12080360,
+  "stop": {
+   "eos": 22314,
+   "limit": 10936
+  },
+  "slot_hours": 1227.2,
+  "sources": {
+   "agentinstruct_code": {
+    "rollouts": 1476,
+    "tokens": 1208647,
+    "prompt_tokens": 749455
+   },
+   "agentinstruct_creative": {
+    "rollouts": 996,
+    "tokens": 986576,
+    "prompt_tokens": 296881
+   },
+   "agentinstruct_edit": {
+    "rollouts": 826,
+    "tokens": 573483,
+    "prompt_tokens": 791195
+   },
+   "agentinstruct_logic": {
+    "rollouts": 816,
+    "tokens": 708345,
+    "prompt_tokens": 201252
+   },
+   "agentinstruct_rc": {
+    "rollouts": 999,
+    "tokens": 682885,
+    "prompt_tokens": 895860
+   },
+   "aya": {
+    "rollouts": 979,
+    "tokens": 521931,
+    "prompt_tokens": 94835
+   },
+   "billsum": {
+    "rollouts": 844,
+    "tokens": 469254,
+    "prompt_tokens": 1561407
+   },
+   "dolly": {
+    "rollouts": 1021,
+    "tokens": 428763,
+    "prompt_tokens": 127685
+   },
+   "gsm8k": {
+    "rollouts": 1699,
+    "tokens": 541572,
+    "prompt_tokens": 134093
+   },
+   "magicoder": {
+    "rollouts": 2322,
+    "tokens": 1325767,
+    "prompt_tokens": 678524
+   },
+   "nemotron_stem": {
+    "rollouts": 1482,
+    "tokens": 1072347,
+    "prompt_tokens": 320070
+   },
+   "nemotron_tool": {
+    "rollouts": 1656,
+    "tokens": 296425,
+    "prompt_tokens": 1457105
+   },
+   "numinamath": {
+    "rollouts": 1641,
+    "tokens": 1383116,
+    "prompt_tokens": 194691
+   },
+   "oasst2": {
+    "rollouts": 1659,
+    "tokens": 1230691,
+    "prompt_tokens": 85701
+   },
+   "rag12000": {
+    "rollouts": 801,
+    "tokens": 136958,
+    "prompt_tokens": 663600
+   },
+   "smol_constraints": {
+    "rollouts": 819,
+    "tokens": 176513,
+    "prompt_tokens": 75760
+   },
+   "smol_rewrite": {
+    "rollouts": 851,
+    "tokens": 167083,
+    "prompt_tokens": 174180
+   },
+   "systemchats": {
+    "rollouts": 954,
+    "tokens": 465415,
+    "prompt_tokens": 108647
+   },
+   "text_to_sql": {
+    "rollouts": 1017,
+    "tokens": 241495,
+    "prompt_tokens": 160605
+   },
+   "ultrachat": {
+    "rollouts": 2367,
+    "tokens": 1737502,
+    "prompt_tokens": 463203
+   },
+   "wildchat_east": {
+    "rollouts": 1992,
+    "tokens": 1362254,
+    "prompt_tokens": 413817
+   },
+   "wildchat_en": {
+    "rollouts": 2107,
+    "tokens": 1512797,
+    "prompt_tokens": 878160
+   },
+   "wildchat_mid": {
+    "rollouts": 1989,
+    "tokens": 1351073,
+    "prompt_tokens": 1084421
+   },
+   "wildchat_west": {
+    "rollouts": 1937,
+    "tokens": 1485041,
+    "prompt_tokens": 469213
+   }
+  },
+  "profiles": {
+   "card-instruct": {
+    "rollouts": 3244,
+    "tokens": 1755976,
+    "prompt_tokens": 1150772
+   },
+   "greedy": {
+    "rollouts": 3331,
+    "tokens": 1791996,
+    "prompt_tokens": 1175315
+   },
+   "mesh-default": {
+    "rollouts": 15096,
+    "tokens": 8437955,
+    "prompt_tokens": 5352913
+   },
+   "thinking": {
+    "rollouts": 11579,
+    "tokens": 8080006,
+    "prompt_tokens": 4401360
+   }
+  }
+ },
+ "eval": {
+  "shards": 6,
+  "rollouts": 1321,
+  "tokens": 743449,
+  "prompt_tokens": 562045,
+  "stop": {
+   "limit": 367,
+   "eos": 954
+  },
+  "slot_hours": 45.9,
+  "sources": {
+   "agentinstruct_code": {
+    "rollouts": 88,
+    "tokens": 68091,
+    "prompt_tokens": 48736
+   },
+   "agentinstruct_creative": {
+    "rollouts": 55,
+    "tokens": 53928,
+    "prompt_tokens": 13088
+   },
+   "agentinstruct_edit": {
+    "rollouts": 46,
+    "tokens": 30295,
+    "prompt_tokens": 42112
+   },
+   "agentinstruct_logic": {
+    "rollouts": 50,
+    "tokens": 39656,
+    "prompt_tokens": 13036
+   },
+   "agentinstruct_rc": {
+    "rollouts": 58,
+    "tokens": 40235,
+    "prompt_tokens": 53691
+   },
+   "billsum": {
+    "rollouts": 49,
+    "tokens": 21212,
+    "prompt_tokens": 97088
+   },
+   "nemotron_stem": {
+    "rollouts": 85,
+    "tokens": 54255,
+    "prompt_tokens": 22556
+   },
+   "nemotron_tool": {
+    "rollouts": 98,
+    "tokens": 14136,
+    "prompt_tokens": 91741
+   },
+   "numinamath": {
+    "rollouts": 90,
+    "tokens": 74464,
+    "prompt_tokens": 8465
+   },
+   "rag12000": {
+    "rollouts": 40,
+    "tokens": 5173,
+    "prompt_tokens": 35457
+   },
+   "smol_constraints": {
+    "rollouts": 47,
+    "tokens": 6640,
+    "prompt_tokens": 4810
+   },
+   "smol_rewrite": {
+    "rollouts": 46,
+    "tokens": 5682,
+    "prompt_tokens": 8966
+   },
+   "systemchats": {
+    "rollouts": 63,
+    "tokens": 20416,
+    "prompt_tokens": 5606
+   },
+   "text_to_sql": {
+    "rollouts": 58,
+    "tokens": 12349,
+    "prompt_tokens": 7062
+   },
+   "wildchat_east": {
+    "rollouts": 111,
+    "tokens": 68080,
+    "prompt_tokens": 21371
+   },
+   "wildchat_en": {
+    "rollouts": 113,
+    "tokens": 66509,
+    "prompt_tokens": 40065
+   },
+   "wildchat_mid": {
+    "rollouts": 109,
+    "tokens": 70883,
+    "prompt_tokens": 16741
+   },
+   "wildchat_west": {
+    "rollouts": 115,
+    "tokens": 91445,
+    "prompt_tokens": 31454
+   }
+  },
+  "profiles": {
+   "card-instruct": {
+    "rollouts": 183,
+    "tokens": 94301,
+    "prompt_tokens": 79187
+   },
+   "greedy": {
+    "rollouts": 480,
+    "tokens": 259570,
+    "prompt_tokens": 206616
+   },
+   "mesh-default": {
+    "rollouts": 480,
+    "tokens": 265011,
+    "prompt_tokens": 206616
+   },
+   "thinking": {
+    "rollouts": 178,
+    "tokens": 124567,
+    "prompt_tokens": 69626
+   }
+  }
+ },
+ "test": {
+  "shards": 4,
+  "rollouts": 899,
+  "tokens": 486718,
+  "prompt_tokens": 305905,
+  "stop": {
+   "limit": 249,
+   "eos": 650
+  },
+  "slot_hours": 29.4,
+  "sources": {
+   "agentinstruct_code": {
+    "rollouts": 39,
+    "tokens": 32925,
+    "prompt_tokens": 20854
+   },
+   "agentinstruct_creative": {
+    "rollouts": 27,
+    "tokens": 27204,
+    "prompt_tokens": 9764
+   },
+   "agentinstruct_edit": {
+    "rollouts": 23,
+    "tokens": 12611,
+    "prompt_tokens": 19372
+   },
+   "agentinstruct_logic": {
+    "rollouts": 26,
+    "tokens": 24276,
+    "prompt_tokens": 5774
+   },
+   "agentinstruct_rc": {
+    "rollouts": 25,
+    "tokens": 17380,
+    "prompt_tokens": 19137
+   },
+   "aya": {
+    "rollouts": 27,
+    "tokens": 18511,
+    "prompt_tokens": 3412
+   },
+   "billsum": {
+    "rollouts": 21,
+    "tokens": 11718,
+    "prompt_tokens": 43783
+   },
+   "dolly": {
+    "rollouts": 28,
+    "tokens": 10658,
+    "prompt_tokens": 4098
+   },
+   "gsm8k": {
+    "rollouts": 46,
+    "tokens": 14310,
+    "prompt_tokens": 3377
+   },
+   "magicoder": {
+    "rollouts": 59,
+    "tokens": 22895,
+    "prompt_tokens": 14846
+   },
+   "nemotron_stem": {
+    "rollouts": 40,
+    "tokens": 24616,
+    "prompt_tokens": 9388
+   },
+   "nemotron_tool": {
+    "rollouts": 39,
+    "tokens": 3617,
+    "prompt_tokens": 34852
+   },
+   "numinamath": {
+    "rollouts": 49,
+    "tokens": 40249,
+    "prompt_tokens": 6049
+   },
+   "oasst2": {
+    "rollouts": 43,
+    "tokens": 23597,
+    "prompt_tokens": 1677
+   },
+   "rag12000": {
+    "rollouts": 23,
+    "tokens": 3383,
+    "prompt_tokens": 18553
+   },
+   "smol_constraints": {
+    "rollouts": 25,
+    "tokens": 4076,
+    "prompt_tokens": 2001
+   },
+   "smol_rewrite": {
+    "rollouts": 25,
+    "tokens": 4027,
+    "prompt_tokens": 5234
+   },
+   "systemchats": {
+    "rollouts": 27,
+    "tokens": 10803,
+    "prompt_tokens": 2346
+   },
+   "text_to_sql": {
+    "rollouts": 25,
+    "tokens": 3693,
+    "prompt_tokens": 4372
+   },
+   "ultrachat": {
+    "rollouts": 63,
+    "tokens": 35126,
+    "prompt_tokens": 17193
+   },
+   "wildchat_east": {
+    "rollouts": 50,
+    "tokens": 31897,
+    "prompt_tokens": 8211
+   },
+   "wildchat_en": {
+    "rollouts": 57,
+    "tokens": 37361,
+    "prompt_tokens": 18130
+   },
+   "wildchat_mid": {
+    "rollouts": 55,
+    "tokens": 32461,
+    "prompt_tokens": 28385
+   },
+   "wildchat_west": {
+    "rollouts": 57,
+    "tokens": 39324,
+    "prompt_tokens": 5097
+   }
+  },
+  "profiles": {
+   "card-instruct": {
+    "rollouts": 123,
+    "tokens": 65580,
+    "prompt_tokens": 38879
+   },
+   "greedy": {
+    "rollouts": 320,
+    "tokens": 163738,
+    "prompt_tokens": 110761
+   },
+   "mesh-default": {
+    "rollouts": 320,
+    "tokens": 164091,
+    "prompt_tokens": 110761
+   },
+   "thinking": {
+    "rollouts": 136,
+    "tokens": 93309,
+    "prompt_tokens": 45504
+   }
+  }
+ },
+ "transfer": {
+  "shards": 2,
+  "rollouts": 400,
+  "tokens": 99259,
+  "prompt_tokens": 311468,
+  "stop": {
+   "eos": 388,
+   "limit": 12
+  },
+  "slot_hours": 8.0,
+  "sources": {
+   "wikitablequestions": {
+    "rollouts": 400,
+    "tokens": 99259,
+    "prompt_tokens": 311468
+   }
+  },
+  "profiles": {
+   "card-instruct": {
+    "rollouts": 54,
+    "tokens": 11247,
+    "prompt_tokens": 40366
+   },
+   "greedy": {
+    "rollouts": 150,
+    "tokens": 33691,
+    "prompt_tokens": 115878
+   },
+   "mesh-default": {
+    "rollouts": 150,
+    "tokens": 35206,
+    "prompt_tokens": 115878
+   },
+   "thinking": {
+    "rollouts": 46,
+    "tokens": 19115,
+    "prompt_tokens": 39346
+   }
+  }
+ }
+}

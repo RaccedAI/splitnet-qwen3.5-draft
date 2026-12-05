@@ -1,0 +1,8 @@
+# Run flash-3: the held-out rollouts, then up to 20M tokens of train. Teacher settings for draftkit teacher.
+tokens: 20.0e6        # train tokens to record (the run's --until may end it sooner)
+k: 40                 # top log-probs recorded per written token
+n_predict: 1024       # the mesh's max_tokens
+slots: 16             # requests in flight; calibration (stage 2) replaces this with its best
+shard_size: 250       # rollouts per shard: the deadline is checked between shards
+server: http://127.0.0.1:8080
+backend: llamacpp     # or vllm, the fast path (train shards only)

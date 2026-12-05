@@ -1,0 +1,918 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Flash-3 Pilot Plan</title>
+<style>
+/* Layout: one reading column on the tokens of the plan and review pages (the mesh's own web UI: white ground,
+   hairlines, system sans). Evidence first, each finding with its figure; then the plan as tables a person can run. */
+:root {
+  --bg: #fff; --fg: #111; --muted: #666; --line: #ddd; --box: #f5f5f7;
+  --accent: #2563eb; --link: #2563eb;
+  --s1: #2a78d6; --s1-soft: #e3eefb; --s1-mid: #9ec5f4; --s1-deep: #104281;
+  --s2: #eb6834; --s3: #1baf7a; --neg: #e34948; --ctx: #8a8a8f; --ctx-soft: #d9d9de;
+  --grid: #e6e6ea; --axis: #c4c4c9;
+  --warn-bg: #fff4e5; --warn-line: #f0c98a; --warn-fg: #7a4300;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111; --fg: #eee; --muted: #999; --line: #333; --box: #1c1c1e;
+    --accent: #2563eb; --link: #7aa7ff;
+    --s1: #3987e5; --s1-soft: #16263d; --s1-mid: #1f5aa6; --s1-deep: #9ec5f4;
+    --s2: #d95926; --s3: #199e70; --neg: #e66767; --ctx: #77777c; --ctx-soft: #3a3a3e;
+    --grid: #262628; --axis: #3d3d40;
+    --warn-bg: #2b2111; --warn-line: #5c4420; --warn-fg: #f3c57a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111; --fg: #eee; --muted: #999; --line: #333; --box: #1c1c1e;
+  --accent: #2563eb; --link: #7aa7ff;
+  --s1: #3987e5; --s1-soft: #16263d; --s1-mid: #1f5aa6; --s1-deep: #9ec5f4;
+  --s2: #d95926; --s3: #199e70; --neg: #e66767; --ctx: #77777c; --ctx-soft: #3a3a3e;
+  --grid: #262628; --axis: #3d3d40;
+  --warn-bg: #2b2111; --warn-line: #5c4420; --warn-fg: #f3c57a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--font) }
+.wrap { max-width: 1060px; margin-inline: auto; padding-block: 28px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 40px }
+.wrap > * { min-width: 0 }
+a { color: var(--link) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px }
+code { font-family: var(--mono); font-size: .92em }
+p { margin: 0 }
+.stack { display: grid; gap: 14px }
+.stack > * { min-width: 0 }
+.prose { max-width: 68ch }
+.muted { color: var(--muted) }
+.small { font-size: 13px; line-height: 1.5 }
+.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+h1 { font-size: clamp(26px, 4.2vw, 34px); line-height: 1.15; font-weight: 650; margin: 0; text-wrap: balance; letter-spacing: -.01em }
+h2 { font-size: 21px; line-height: 1.25; font-weight: 650; margin: 0; text-wrap: balance }
+h3 { font-size: 16px; line-height: 1.3; font-weight: 650; margin: 0; text-wrap: balance }
+h4 { font-size: 13px; line-height: 1.3; font-weight: 600; margin: 0; color: var(--muted) }
+.lede { font-size: 17px; line-height: 1.5; max-width: 64ch }
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line) }
+.facts > div { padding: 12px 16px 12px 0; display: grid; gap: 2px; align-content: start }
+.facts dt { font-size: 12px; color: var(--muted) }
+.facts dd { margin: 0; font-weight: 650; font-size: 22px; line-height: 1.2 }
+.facts small { color: var(--muted); font-size: 12.5px; line-height: 1.4 }
+nav.toc { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px }
+nav.toc a { color: var(--muted); text-decoration: none; padding: 2px 0; border-bottom: 1px solid var(--line) }
+nav.toc a:hover { color: var(--fg); border-color: var(--fg) }
+section { display: grid; gap: 18px; padding-top: 30px; border-top: 1px solid var(--line) }
+section > * { min-width: 0 }
+.issue { display: grid; gap: 16px; padding-top: 22px; border-top: 2px solid var(--fg) }
+.issue > * { min-width: 0 }
+.kicker { font: 600 12px var(--mono); color: var(--muted) }
+.change { border-left: 2px solid var(--s1); padding: 2px 0 2px 14px; display: grid; gap: 6px; max-width: 76ch }
+.change b:first-child { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600 }
+ul.plain, ol.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; max-width: 76ch }
+.note { border: 1px solid var(--line); border-radius: 10px; background: var(--box); padding: 12px 14px; display: grid; gap: 4px; max-width: 80ch }
+.note.warn { background: var(--warn-bg); border-color: var(--warn-line) }
+.note.warn b:first-child { color: var(--warn-fg) }
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.45 }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line) }
+th { font-weight: 600; font-size: 12px; color: var(--muted) }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+td.nw { white-space: nowrap }
+.w-wide { min-width: 760px }
+.w-mid { min-width: 560px }
+.tag { display: inline-block; font-size: 11.5px; line-height: 1; padding: 3px 6px; border-radius: 4px; background: var(--s1-soft); color: var(--s1-deep); white-space: nowrap }
+.tag.old { background: var(--box); color: var(--muted) }
+figure { margin: 0; display: grid; gap: 10px }
+figure > * { min-width: 0 }
+figcaption { color: var(--muted); font-size: 13px; line-height: 1.5; max-width: 80ch }
+.chart svg { display: block; max-width: 100% }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px 36px }
+.two > * { min-width: 0; display: grid; gap: 8px; align-content: start }
+.chart text, .dg text { font-family: var(--font); font-size: 11.5px; fill: var(--muted); font-variant-numeric: tabular-nums }
+.chart .lbl, .dg .lbl { fill: var(--fg) }
+.chart .lbl-b, .dg .lbl-b { fill: var(--fg); font-weight: 600 }
+.gridl { stroke: var(--grid); stroke-width: 1 }
+.axisl { stroke: var(--axis); stroke-width: 1 }
+.refl { stroke: var(--fg); stroke-width: 1.25 }
+.hit { fill: transparent }
+.mark { transition: opacity .12s }
+.mark:hover, .mark:focus { opacity: .78; outline: none }
+.cross { stroke: var(--fg); stroke-width: 1; opacity: .5 }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted) }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--s1) }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--s1); border-radius: 0; background: none }
+.legend i.dot { border-radius: 50% }
+.legend i.tick { width: 0; height: 12px; border-left: 1.5px solid var(--fg); border-radius: 0; background: none }
+details { font-size: 13px }
+details summary { cursor: pointer; color: var(--muted); width: fit-content }
+details[open] summary { margin-bottom: 8px }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--fg); color: var(--bg); font-size: 12px; line-height: 1.4;
+  padding: 7px 9px; border-radius: 7px; max-width: 280px; display: grid; gap: 2px; box-shadow: 0 2px 10px rgba(0,0,0,.18) }
+#tip b { font-weight: 650 }
+#tip .row { display: flex; gap: 7px; align-items: baseline }
+#tip .row i { flex: none; width: 12px; height: 0; border-top: 2px solid var(--bg); transform: translateY(-3px) }
+#tip .v { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap }
+#tip .l { opacity: .78 }
+/* the flow diagram */
+.dg svg { display: block; min-width: 940px; width: 100%; height: auto; color: var(--fg) }
+.dg-box { fill: var(--bg); stroke: var(--axis); stroke-width: 1.25 }
+.dg-rent { fill: var(--s1-soft); stroke: var(--s1); stroke-width: 1.5 }
+.dg-have { fill: var(--box); stroke: var(--axis); stroke-width: 1.25 }
+.dg-arrow { stroke: currentColor; stroke-width: 1.25; fill: none }
+/* the timeline */
+.tl { display: grid; gap: 8px; font-size: 13px }
+.tl .row { display: grid; grid-template-columns: minmax(96px, 150px) 1fr; gap: 12px; align-items: center }
+.tl .track { position: relative; height: 22px; border-left: 1px solid var(--axis); background:
+  repeating-linear-gradient(to right, transparent 0, transparent calc(12.5% - 1px), var(--grid) calc(12.5% - 1px), var(--grid) 12.5%) }
+.tl .seg { position: absolute; top: 4px; height: 14px; border-radius: 0 4px 4px 0; background: var(--s1) }
+.tl .seg.b { background: var(--s1-mid) }
+.tl .seg.c { background: var(--ctx) }
+.tl .axis { display: grid; grid-template-columns: minmax(96px, 150px) 1fr; gap: 12px; color: var(--muted); font-size: 11.5px }
+.tl .axis div:last-child { display: flex; justify-content: space-between }
+footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 8px }
+@media (prefers-reduced-motion: reduce) { .mark { transition: none } }
+</style>
+
+<div class="wrap">
+
+<header class="stack">
+  <p class="eyebrow">splitnet-qwen3.5-draft · run flash-3 · plan · 2026-12-03, updated 4 December</p>
+  <div class="note"><b>The pilot has run.</b><span>The final draft yields 2.30% more tokens per pass than the stock draft on the new test set and 2.63% more on flash-1's eval. Breadth paid, depth did not, and the gain survives the 4-bit file. The results are on <a href="https://claude.ai/artifact/VEiMuNez6jmVwEnXKzLhD6">Flash-3 Pilot Outcome</a>. This page is the plan as it stood on the morning of 4 December.</span></div>
+  <h1>A source pays from its first tokens, so the third pilot buys breadth</h1>
+  <p class="lede">Two pilots fixed the recipe and moved tokens per pass by 1.9% on six kinds of prompt. Their own files show where the next gain is cheapest: text of a kind the draft has trained on gains about twice what an unseen kind does, and most of that arrives with the first 25 to 70 thousand tokens of it. Flash-3 records twenty-four kinds instead of six and up to ten times the tokens, trains one pass with the loss that won, and scores the result the way the mesh would run it.</p>
+  <dl class="facts">
+    <div><dt>Gain so far on the gate's score</dt><dd>+1.85%</dd><small>Flash-2's chosen checkpoint on eval. The gate wants +10%.</small></div>
+    <div><dt>From a source's first 25 to 70k tokens</dt><dd>+1.1 to +1.9%</dd><small>on that source's own text. A source never seen had +0.3% at the same point.</small></div>
+    <div><dt>From each doubling after that</dt><dd>+0.3 points</dd><small>under either reading of the score, at any rate at or below 2e-6.</small></div>
+    <div><dt>Flash-3</dt><dd id="f-size">24 kinds, up to 20M tokens</dd><small id="f-cost">about $58 of rented time, $45 of it the teacher.</small></div>
+  </dl>
+  <nav class="toc" aria-label="Sections">
+    <a href="#leave">What the pilots leave</a><a href="#strategy">The strategy</a><a href="#data">The data</a><a href="#record">Recording</a><a href="#first">First readings</a><a href="#train">The fine-tune</a><a href="#score">Scoring and gates</a><a href="#cost">Cost and time</a><a href="#yours">Yours to decide</a>
+  </nav>
+</header>
+
+<section id="leave">
+  <h2>What the two pilots leave</h2>
+  <p class="prose">Flash-1 and flash-2 trained on the same 2.14M tokens that Qwen3.8-Flash-Next wrote to 4,000 prompts from six public sets. Four readings of their files decide what flash-3 does. The first is in the reports; the other three were computed for this plan from flash-2's replays.</p>
+
+  <div class="issue">
+    <p class="kicker">1 · the gate</p>
+    <h3>The recipe is settled and the gate is not met</h3>
+    <p class="prose">Flash-2 changed everything the review faulted: the rate, the step, the warm-up, the embedding table, the checkpoint format, the selection set. That was worth 0.4%. Rate, data order, the embedding table and token selection each moved the gate's score by nothing that shows. One change seemed to show: a loss taken on the distribution the mesh draws from, level with the standard loss under rules G and A and ahead under rule C. The fourth finding says what that lead was.</p>
+    <figure>
+      <div class="legend" aria-hidden="true"><span><i style="background:var(--ctx)"></i>flash-1</span><span><i style="background:var(--s1-mid)"></i>flash-2, standard loss</span><span><i></i>flash-2, served loss</span><span><i class="tick"></i>the gate</span></div>
+      <div class="chart" id="c-read"></div>
+      <figcaption>Tokens per pass at 4 drafted tokens, tuned draft over stock draft on the same rollouts. Rules G and A accept the draft's top token when it is the token the target wrote. Rule C draws draft and target on shared noise, so it reads the draft's whole distribution; here the draft draws at the target's temperature, as replay has always had it.</figcaption>
+      <details><summary>The same as a table</summary><div class="scroll" id="t-read"></div></details>
+    </figure>
+  </div>
+
+  <div class="issue">
+    <p class="kicker">2 · two speeds</p>
+    <h3>The draft learns the target's shape at once and its content slowly</h3>
+    <p class="prose">In its first 0.4M tokens the served loss moves the score read under rule C by 2.5%: the draft grows sharper where the target is sharp, and that carries over whole to text it never trained on. The fourth finding shows it is mostly a temperature, which a setting gives the stock draft as well. Everything after is slow, under every loss and both rules: about 0.3 points for each doubling of the text seen. Runs at 1e-6 and 2e-6 follow the same curve, so the rate is not what holds it back.</p>
+    <p class="prose small muted">Every rule C line of this figure has the draft drawing at the target's temperature of 1.0.</p>
+    <figure>
+      <div class="legend" aria-hidden="true"><span><i class="ln"></i>served loss, read under rule C</span><span><i class="ln" style="border-color:var(--s2)"></i>standard loss, read under rule C</span><span><i class="ln" style="border-color:var(--s3)"></i>served loss, rules G and A</span></div>
+      <div class="chart" id="c-traj"></div>
+      <figcaption>Gain over the stock draft on the 800 selection rollouts, by train tokens seen in the first pass (flash-2, rate 2e-6, every batch new text). The standard loss under rules G and A lies on the green line to within 0.08 points.</figcaption>
+      <details><summary>The same as a table</summary><div class="scroll" id="t-traj"></div></details>
+    </figure>
+  </div>
+
+  <div class="issue">
+    <p class="kicker">3 · breadth</p>
+    <h3>A source pays from its first tokens</h3>
+    <p class="prose">Flash-2 trained the same recipe on an eighth, a quarter, a half and all of the data. Read source by source, an eighth was already most of it: GSM8K gained 1.6% from 24,000 tokens of GSM8K and 2.4% from 180,000. The article summaries the draft never trained on had 0.3% at that point and 0.95% at the end, half of what a trained-on source has. The multilingual set is the exception that shows the rule. Its 270,000 tokens are spread over dozens of languages, a few thousand each, and it is the one source still climbing steeply.</p>
+    <figure>
+      <div class="legend" aria-hidden="true"><span><i class="dot" style="background:var(--s1-mid)"></i>after an eighth of the data</span><span><i class="dot"></i>after all of it</span><span><i class="dot" style="background:var(--ctx)"></i>a source never trained on</span></div>
+      <div class="chart" id="c-src"></div>
+      <figcaption>Gain over stock on each source's own eval text, mean of greedy text under rule G and the default sampler under rule A. Hover a row for the four sizes and the tokens of that source in each. Thinking text is all sources written with thinking on, under rule A. The four sizes grow every source at once, so a source's own tokens and the total are not separated here; two arms of flash-3 separate them.</figcaption>
+      <details><summary>The same as a table</summary><div class="scroll" id="t-src"></div></details>
+    </figure>
+    <div class="change"><b>What it means for the data</b>
+      <p>The first 50,000 tokens of a kind of text are worth about a point on that kind. The next 500,000 are worth another half. With a fixed budget, tokens go first to kinds the mesh will serve and the draft has not seen, and only then to more of what it has.</p></div>
+  </div>
+
+  <div class="issue">
+    <p class="kicker">4 · the rule</p>
+    <h3>Rule C pays without training, once the draft draws cooler than the target</h3>
+    <p class="prose">Under rule C draft and target draw on shared noise, each from its own distribution, and replay has always given the draft the target's temperature. Swept from 0 to 1 on the eval recordings, the draft's own temperature has an optimum near half the target's. At 0 the draft proposes its top token, which is rule A. With the stock draft at 0.5, rule C yields 2.6% more than today's mesh on the default sampler and 3.1% more on thinking text, with no training. Training is worth about the same under either rule, and the two add up: 4.6% and 10.8%.</p>
+    <figure>
+      <div class="legend" aria-hidden="true"><span><i class="ln"></i>tuned, served loss</span><span><i class="ln" style="border-color:var(--s2)"></i>tuned, standard loss</span><span><i class="ln" style="border-color:var(--ctx)"></i>stock draft</span></div>
+      <div class="two">
+        <div><h4>Default sampler</h4><div class="chart" id="c-temp-def"></div></div>
+        <div><h4>Thinking text</h4><div class="chart" id="c-temp-think"></div></div>
+      </div>
+      <figcaption>Tokens per pass at 4 drafted tokens on eval, under rule C with the draft drawn at its own temperature while the target stays at 1.0. The left end is rule A. The right end is what the reports so far called rule C. The two panels have their own scales.</figcaption>
+      <details><summary>The same as a table</summary><div class="scroll" id="t-temp"></div></details>
+    </figure>
+    <div class="scroll"><table class="w-mid">
+      <thead><tr><th>Eval, tokens per pass at 4 drafted</th><th class="num">Today: stock, rule A</th><th class="num">Stock, rule C at its best temperature</th><th class="num">Tuned, rule A</th><th class="num">Tuned, rule C at its best</th><th class="num">Standard loss, rule C at its best</th></tr></thead>
+      <tbody>
+        <tr><td>Default sampler</td><td class="num">2.632</td><td class="num">2.701 at 0.5 (+2.6%)</td><td class="num">2.676 (+1.7%)</td><td class="num">2.752 at 0.6 (+4.6%)</td><td class="num">2.754 at 0.5</td></tr>
+        <tr><td>Thinking text</td><td class="num">2.445</td><td class="num">2.522 at 0.5 (+3.1%)</td><td class="num">2.593 (+6.1%)</td><td class="num">2.709 at 0.7 (+10.8%)</td><td class="num">2.700 at 0.6</td></tr>
+        <tr><td>Card sampler, target at 0.7</td><td class="num">2.817</td><td class="num">2.833 at 0.3 (+0.6%)</td><td class="num">2.863 (+1.6%)</td><td class="num">2.882 at 0.3 (+2.3%)</td><td class="num">2.885 at 0.3</td></tr>
+      </tbody></table></div>
+    <p class="prose small muted">Tuned is flash-2's <code>lk-served</code> checkpoint; percentages are against today's mesh, the stock draft under rule A. The standard loss trailed it by 2% under rule C at a temperature of 1.0 and is level with it once each draft has its own: the served loss was teaching a temperature. It keeps a flatter score around its optimum. Rule B, measured only at the target's temperature, is behind both rules.</p>
+  </div>
+</section>
+
+<section id="strategy">
+  <h2>The strategy</h2>
+  <p class="prose">Six levers, in the order the evidence ranks them. The first two are the bet of this pilot. The last two cost almost nothing and may be worth as much.</p>
+  <div class="scroll"><table class="w-wide">
+    <thead><tr><th>Lever</th><th>What the files and the literature say</th><th>What flash-3 does</th><th>What to expect</th></tr></thead>
+    <tbody id="t-levers"></tbody>
+  </table></div>
+  <figure>
+    <div class="scroll dg">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="Flash-3 from prompt sets to decision: fourteen pinned prompt sets become a manifest on this Mac; a teacher rented for 19.7 hours writes up to 20 million tokens with their top 40 log-probabilities; those and flash-1's recordings go to two rented trainers; each arm's weights are scored on five held-out sets and as GGUF files; the gain per source decides what follows.">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+        <rect class="dg-box" x="8" y="34" width="176" height="74" rx="8"/>
+        <text class="lbl-b" x="96" y="58" text-anchor="middle">14 public prompt sets</text>
+        <text x="96" y="76" text-anchor="middle">24 kinds: 6 kept, 18 new</text>
+        <text x="96" y="92" text-anchor="middle">revisions and licences pinned</text>
+        <rect class="dg-box" x="244" y="34" width="150" height="74" rx="8"/>
+        <text class="lbl-b" x="319" y="58" text-anchor="middle">Manifest, built here</text>
+        <text x="319" y="76" text-anchor="middle">100,000 train prompts</text>
+        <text x="319" y="92" text-anchor="middle">950 held out</text>
+        <rect class="dg-rent" x="454" y="34" width="196" height="74" rx="8"/>
+        <text class="lbl-b" x="552" y="58" text-anchor="middle">Teacher, rented</text>
+        <text x="552" y="76" text-anchor="middle">Flash-Next Q4_K_M on 2 GPUs</text>
+        <text x="552" y="92" text-anchor="middle">19.7 h, $45</text>
+        <rect class="dg-box" x="710" y="34" width="170" height="74" rx="8"/>
+        <text class="lbl-b" x="795" y="58" text-anchor="middle">Rollouts, on the SSD</text>
+        <text x="795" y="76" text-anchor="middle">top 40 log-probs a token</text>
+        <text x="795" y="92" text-anchor="middle">up to 20M new train tokens</text>
+        <line class="dg-arrow" x1="184" y1="71" x2="242" y2="71" marker-end="url(#ah)"/>
+        <text x="213" y="24" text-anchor="middle">first turns, system prompts, tools</text>
+        <line class="dg-arrow" x1="394" y1="71" x2="452" y2="71" marker-end="url(#ah)"/>
+        <text x="423" y="24" text-anchor="middle">ships with the kit</text>
+        <line class="dg-arrow" x1="650" y1="71" x2="708" y2="71" marker-end="url(#ah)"/>
+        <text x="679" y="24" text-anchor="middle">pulled every 15 minutes</text>
+
+        <rect class="dg-have" x="8" y="214" width="176" height="74" rx="8"/>
+        <text class="lbl-b" x="96" y="238" text-anchor="middle">Flash-1's recordings</text>
+        <text x="96" y="256" text-anchor="middle">2.14M train tokens</text>
+        <text x="96" y="272" text-anchor="middle">eval and transfer rollouts</text>
+        <rect class="dg-rent" x="322" y="214" width="196" height="74" rx="8"/>
+        <text class="lbl-b" x="420" y="238" text-anchor="middle">Trainers, rented</text>
+        <text x="420" y="256" text-anchor="middle">2 GPUs, one pass an arm</text>
+        <text x="420" y="272" text-anchor="middle">9.5 h and 8 h, about $8</text>
+        <rect class="dg-box" x="590" y="214" width="180" height="74" rx="8"/>
+        <text class="lbl-b" x="680" y="238" text-anchor="middle">Scoring</text>
+        <text x="680" y="256" text-anchor="middle">old eval, new eval, test,</text>
+        <text x="680" y="272" text-anchor="middle">two transfers; also as GGUF</text>
+        <rect class="dg-box" x="842" y="214" width="150" height="74" rx="8"/>
+        <text class="lbl-b" x="917" y="238" text-anchor="middle">Decision</text>
+        <text x="917" y="256" text-anchor="middle">ship it, record more,</text>
+        <text x="917" y="272" text-anchor="middle">or stop training</text>
+        <line class="dg-arrow" x1="184" y1="251" x2="320" y2="251" marker-end="url(#ah)"/>
+        <text x="252" y="243" text-anchor="middle">reused as they are</text>
+        <path class="dg-arrow" d="M795,108 V160 H420 V212" marker-end="url(#ah)"/>
+        <text x="607" y="152" text-anchor="middle">train shards and the new held-out sets</text>
+        <line class="dg-arrow" x1="518" y1="251" x2="588" y2="251" marker-end="url(#ah)"/>
+        <text x="553" y="243" text-anchor="middle">weights</text>
+        <line class="dg-arrow" x1="770" y1="251" x2="840" y2="251" marker-end="url(#ah)"/>
+        <text x="805" y="243" text-anchor="middle">scores</text>
+      </svg>
+    </div>
+    <figcaption>Blue boxes are rented by the hour and are the whole cost. Everything else runs on this Mac or already exists. The teacher's release (pull, checksums, destroy) is started in the background the moment recording starts, so its end does not wait for anyone.</figcaption>
+  </figure>
+</section>
+
+<section id="data">
+  <h2>The data</h2>
+  <p class="prose">The train list is 100,000 prompts: the six kinds of flash-1 at 30%, and eighteen new ones at 2.5 to 6% each. A quarter is real traffic to an assistant (WildChat), in English and in twelve other languages with about 1,500 prompts each. The rest are kinds the first pilots had none of: tool calls, system prompts, constraints on the form of the answer, long documents to read or summarise, SQL, code in many languages, competition maths, logic, science, rewriting and editing. Every source is ungated, has a licence that allows this use, and is pinned to a revision; the answers in the datasets are never used, except as earlier turns of a conversation.</p>
+  <figure>
+    <div class="legend" aria-hidden="true"><span><i></i>new in flash-3</span><span><i style="background:var(--ctx)"></i>kept from flash-1</span></div>
+    <div class="chart" id="c-mix"></div>
+    <figcaption>Share of the 100,000 train prompts. The recording takes them in order, and a prefix has the same mix: the first 20,000, about 10M tokens, hold 485 to 1,423 prompts of every kind, which is about 250,000 to 740,000 tokens each. Four gated sets were left out and are yours to accept: Nemotron-PT-v2, Infinity-Instruct, xlam-function-calling-60k and LMSYS-Chat-1M.</figcaption>
+  </figure>
+  <div class="scroll"><table class="w-wide">
+    <thead><tr><th>Kind</th><th>What the prompt is</th><th>Licence</th><th class="num">Train share</th><th class="num">Prompts in the first 20,000</th></tr></thead>
+    <tbody id="t-sources"></tbody>
+  </table></div>
+  <div class="stack">
+    <h3>Sampler settings and held-out sets</h3>
+    <div class="scroll"><table class="w-mid">
+      <thead><tr><th>Written under</th><th>Sampler</th><th class="num">Flash-1, share of train rollouts</th><th class="num">Flash-3</th></tr></thead>
+      <tbody>
+        <tr><td>The mesh's default</td><td>temperature 1.0, top-p 0.95, top-k 20</td><td class="num">60%</td><td class="num">45%</td></tr>
+        <tr><td>Thinking, at low, medium or xhigh effort</td><td>the same, thinking on</td><td class="num">20%</td><td class="num">35%</td></tr>
+        <tr><td>Greedy</td><td>temperature 0</td><td class="num">10%</td><td class="num">10%</td></tr>
+        <tr><td>The model card's</td><td>temperature 0.7, top-p 0.8, top-k 20</td><td class="num">10%</td><td class="num">10%</td></tr>
+      </tbody></table></div>
+    <p class="prose small muted">Thinking is Flash-Next's default mode and the text where the draft gains most (+6% under rule A). Its share is yours to set: it should follow how much of the mesh's traffic thinks.</p>
+    <div class="scroll"><table class="w-wide">
+      <thead><tr><th>Held-out set</th><th>Prompts</th><th>Recorded</th><th>Used for</th></tr></thead>
+      <tbody id="t-sets"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="record">
+  <h2>Recording</h2>
+  <p class="prose">The teacher is flash-1's: the Q4_K_M file the mesh serves, under llama.cpp at the pinned tag, 40 log-probabilities for every written token, at most 1,024 tokens a reply. It records the held-out sets first, then train prompts in manifest order until the budget ends. A prefix of the train list is a fair sample of all of it, so the budget can stop anywhere.</p>
+  <div class="note"><b>It is rented.</b><span>You approved $45 with a stop at $55. The machine was rented on 3 December at 21:10: two RTX PRO 6000 Blackwell of 97 GB with a Threadripper PRO 7965WX in Illinois, at $2.28 an hour. The account's credit was $53.84 and billing is credit-only, so the stop is set at $51.30: the run cannot outlast the credit. It came up in 37 minutes, passed its calibration with 265, 243 and 302 tokens a second at 32, 64 and 96 requests in flight, and records at about 335.</span></div>
+  <div class="scroll"><table class="w-mid">
+    <thead><tr><th>By the clock, 4 December</th><th class="num">At</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td class="nw">16:18</td><td class="num">$43.60</td><td>The recorder starts no shard that would end later.</td></tr>
+      <tr><td class="nw">17:24</td><td class="num">$46.10</td><td>The release runs even if the recorder has not ended: pull, checksums, destroy.</td></tr>
+      <tr><td class="nw">19:10</td><td class="num">$50.20</td><td>If its files are still not verified at home, the machine is stopped after one more pull: the GPUs are no longer billed and the disk is kept. Half an hour later would be $51.30.</td></tr>
+      <tr><td class="nw">19:30</td><td class="num"></td><td>The machine stops itself with its own key, if this Mac has not released it.</td></tr>
+    </tbody></table></div>
+  <div class="stack">
+    <h3>Why the recorder was slow, and what changed</h3>
+    <p class="prose">Flash-1 recorded 150 tokens a second with every GPU under a quarter busy. Once per written token and per slot, on one thread, its server spent 2.5 ms: the sampler's pass over 248,320 logits, then an <code>exp</code> and a division over the whole vocabulary for the 40 log-probabilities. That is 40% of a step at 32 slots. Three changes, each tested on this Mac before the rental:</p>
+    <ul class="plain">
+      <li><b>A patch that does a third of that work and gives the same bits.</b> On 17,019 positions under three sampler settings the written ids, the top 40 and every log-probability equal the unpatched build's, with a largest difference of 0. It is worth +11% here and an estimated +13 to +27% on flash-1's machine. The first idea, that a full sort was the cost, was wrong.</li>
+      <li><b>The prompt cache off.</b> The server saved 230 MiB of state for every finished request into a cache the recorder does not use: 2.6% of flash-1's recording, and the reason 64 slots measured slower than 32.</li>
+      <li><b>A faster core.</b> Flash-1's machine was on offer at $1.94. The one rented costs 18% more for about 1.6 times the single-thread speed, with two faster GPUs in series where there were four.</li>
+    </ul>
+  </div>
+  <figure>
+    <div class="legend" aria-hidden="true" id="lg-budget"></div>
+    <div class="chart" id="c-budget"></div>
+    <figcaption>Train tokens home for a given spend, after an hour of bring-up and release and 1.44M tokens of held-out sets, at $2.28 an hour. The recorder stops by the clock at $45 or at 20M tokens. The run is on the top line: its first held-out shards came at 327, 338 and 338 tokens a second, so the 20M cap is reached at about 15:45 on 4 December, for about $43. At 08:00 that morning half of it was home.</figcaption>
+  </figure>
+  <ul class="plain">
+    <li><b>The budget is in dollars, with a cap in tokens.</b> Record until 20M train tokens or $45 of teacher time, whichever comes first.</li>
+    <li><b>The continuity check passed, with a caution.</b> A hundred of flash-1's greedy eval prompts were written again with their seeds. A third of the replies are identical token for token; the rest part ways half-way, as greedy text does on this engine when the batch changes. The stock draft is accepted at 74.8% of the new positions against 75.7% of the old: inside the two points set beforehand, and about what a hundred rollouts can resolve. Old and new recordings are mixed, and each held-out set is only compared with itself.</li>
+    <li><b>The release was chained at the start, and nothing is destroyed unverified.</b> Pull, checksums and destroy run from a background job that began with the rental. For six minutes on the first evening this Mac could not reach vast.ai's ssh proxies, so the last line of defence now stops the machine and keeps its disk unless its files are verified at home, and the machine can stop itself.</li>
+  </ul>
+</section>
+
+<section id="first">
+  <h2>First readings, while the teacher records</h2>
+  <p class="prose">The held-out sets were recorded first and came home on the first night. Three things could be measured on this Mac before a trainer is rented: what flash-2's draft already does on kinds of text it never saw, what the file the mesh loads costs, and how much of a training step is wasted.</p>
+
+  <div class="issue">
+    <p class="kicker">1 · the bar for breadth</p>
+    <h3>The six old kinds already reach the new ones, at about half strength</h3>
+    <p class="prose">Flash-2's checkpoint trained on six kinds of prompt. On the new test set, which has all twenty-four, it yields 1.11% more tokens per pass than the stock draft, and on the eighteen kinds it never saw, 1.0%. Fifteen of the eighteen gain 0.6 to 1.8% and three read below zero inside wide intervals. The six it trained on gain 1.4 to 3.0%. Thinking carries over whole, at +5.5% under rule A. Questions about a table, the new transfer set, gain 0.3%.</p>
+    <figure>
+      <div class="legend" aria-hidden="true"><span><i class="dot"></i>a kind flash-2 never trained on</span><span><i class="dot" style="background:var(--ctx)"></i>one of the six it trained on</span><span><i class="ln" style="border-color:var(--s1-mid)"></i>95% interval</span></div>
+      <div class="chart" id="c-base"></div>
+      <figcaption>Flash-2's <code>lk-served</code> checkpoint over the stock draft on the new test set, by kind of prompt: tokens per pass at 4 drafted tokens, mean of greedy text under rule G and the default sampler under rule A. A kind has 16 to 44 rollouts here, so a single row is loose. The two groups are not.</figcaption>
+      <details><summary>The same as a table</summary><div class="scroll" id="t-base"></div></details>
+    </figure>
+    <div class="scroll"><table class="w-mid">
+      <thead><tr><th>Held-out set</th><th class="num">Stock, tokens per pass</th><th class="num">Flash-2, served loss</th><th class="num">Flash-2, standard loss</th><th class="num">Thinking text, rule A</th></tr></thead>
+      <tbody>
+        <tr><td>New test, all 24 kinds</td><td class="num">2.780</td><td class="num">+1.11% [0.92, 1.31]</td><td class="num">+1.08% [0.89, 1.29]</td><td class="num">+5.5%</td></tr>
+        <tr><td>New eval, the 18 new kinds</td><td class="num">2.825</td><td class="num">+1.01% [0.79, 1.23]</td><td class="num">+0.88% [0.67, 1.08]</td><td class="num">+5.4%</td></tr>
+        <tr><td>New transfer, questions about a table</td><td class="num">3.942</td><td class="num">+0.27% [−0.17, 0.72]</td><td class="num">+0.55% [0.10, 1.04]</td><td class="num">+8.1%</td></tr>
+      </tbody></table></div>
+    <div class="change"><b>What it means for the arms</b>
+      <p>Breadth has about a point to add on the new kinds, as the third finding said. The arm trained on all twenty-four kinds has to beat +1.0% on the new eval, and the arm trained on the old six with the same number of tokens is the bar at equal tokens. Rule C holds up on the new text as well: with the stock draft drawn at 0.5 it is worth 3.4% over today's mesh on the default sampler and on thinking text.</p></div>
+  </div>
+
+  <div class="issue">
+    <p class="kicker">2 · the file</p>
+    <h3>Four bits cost what training gained, and the gain survives them</h3>
+    <p class="prose">The mesh loads the draft as a 4-bit file, and no pilot had scored one. Replayed through llama.cpp on the new test set, today's file yields 1.2% fewer tokens per pass than the same weights in float32, which is as much as flash-2's training gained. An 8-bit file loses nothing. The gain survives the file: as 4-bit files of the same kind, flash-2's checkpoint has 1.1 to 1.5% over the stock draft, where its float32 weights have 1.11%.</p>
+    <p class="prose">How the file is made matters as much as a training arm. Today's file is not a plain Q4_K_M. It was quantised with an importance matrix and keeps some tensors at 5, 6 and 8 bits and the recurrent layers' decay weights in float32. A plain Q4_K_M, which the kit exported until now, loses twice as much as today's file: flash-2's checkpoint exported that way would have reached the mesh 0.24% above today's file, with an interval that reaches zero. The kit's export is now made as today's file was, with a matrix of text the target wrote. Exported that way the stock draft is 0.24% above today's file, and flash-2's checkpoint 1.36% above it; on flash-1's eval and transfer sets, 2.1% and 1.7%.</p>
+    <figure>
+      <div class="legend" aria-hidden="true"><span><i class="dot" style="background:var(--ctx)"></i>the stock draft</span><span><i class="dot"></i>flash-2's checkpoint</span><span><i class="ln" style="border-color:var(--s1-mid)"></i>95% interval</span><span><i class="tick"></i>today's file</span></div>
+      <div class="chart" id="c-ship"></div>
+      <figcaption>Tokens per pass at 4 drafted tokens on the new test set (899 rollouts, rules G and A), against the file the mesh loads today: bartowski's Q4_K_M of the stock draft. Files run on llama.cpp at the pinned tag, the float32 weights in PyTorch.</figcaption>
+      <details><summary>The same as a table, with flash-1's sets</summary><div class="scroll" id="t-ship"></div></details>
+    </figure>
+    <div class="change"><b>What it means for what ships</b>
+      <p>The final weights are exported with the matrix and today's mix, and the figure that counts is the one against today's file. As a Q8_0 file flash-2's checkpoint is 2.34% above today's file, a point more than the 4-bit export, in 40% more bytes. On flash-1's ring that pays only while the draft's step stays within 7% of its 4.38 ms, and nobody has timed an 8-bit draft there. That trade is the mesh's to measure.</p></div>
+  </div>
+
+  <div class="issue">
+    <p class="kicker">3 · the step</p>
+    <h3>Half of a training batch was padding</h3>
+    <p class="prose">The new kinds put prompts of 30 tokens beside bills of 1,800. A batch is one padded tensor, so on the new mix it would hold 3.05 input tokens for every position that carries a loss, where the text itself has 1.53. A batch now runs as three forward passes of rollouts of similar length. The loss and every gradient are the same, which a test checks, and the work falls by 40%.</p>
+    <dl class="facts">
+      <div><dt>Input tokens per loss position</dt><dd>3.05 → 1.86</dd><small>The text itself has 1.53. Flash-2's batches had 2.33.</small></div>
+      <div><dt>One pass over 22M tokens</dt><dd>3.0 h → 2.1 h</dd><small>If small forwards cost 15% of the speed, which the trainer measures before its arms start.</small></div>
+      <div><dt>The two trainers</dt><dd>9.5 h and 8 h</dd><small>They were 13 h each. About $8 where $11 is approved.</small></div>
+      <div><dt>Memory</dt><dd>about 19 GiB</dd><small>The largest forward falls from 24,600 input tokens to 8,100, so a 32 GB card is enough.</small></div>
+    </dl>
+  </div>
+</section>
+
+<section id="train">
+  <h2>The fine-tune</h2>
+  <dl class="facts">
+    <div><dt>Base</dt><dd>one pass</dd><small>Every batch is new text. Flash-2's second pass lowered the training loss 14% and the held-out loss not at all.</small></div>
+    <div><dt>Loss</dt><dd>on what the mesh draws</dd><small><code>lk-served</code>. Level with the standard loss once the draft has its own temperature, and flatter around it.</small></div>
+    <div><dt>Rate</dt><dd>2e-6, checked on both sides</dd><small>4,500 loss positions a step, 100 steps of warm-up, cosine to zero, embedding table frozen.</small></div>
+    <div><dt>New</dt><dd>averaged weights</dd><small>A running average of the weights is scored beside the last step. Noise in the weights breaks 2 positions in 100 for every 3 fixed.</small></div>
+  </dl>
+  <div class="scroll"><table class="w-wide">
+    <thead><tr><th>Arm</th><th>What changes</th><th>What it settles</th><th class="num">Train tokens</th></tr></thead>
+    <tbody id="t-arms"></tbody>
+  </table></div>
+  <div class="stack">
+    <h3>The kit for the trainers, written and tested before they are rented</h3>
+    <ul class="plain" id="l-kit"></ul>
+  </div>
+</section>
+
+<section id="score">
+  <h2>Scoring and gates</h2>
+  <p class="prose">Flash-3 will not pass G3 (a) as written: on the slopes measured so far, five to ten times the data puts the old eval between +2.1% and +2.9%, against a gate of +10%. That figure is reported for continuity. The pilot is read on four other questions, each with a number set here in advance.</p>
+  <figure>
+    <div class="legend" aria-hidden="true"><span><i class="dot" style="background:var(--ctx)"></i>today, flash-2's best checkpoint</span><span><i></i>flash-3, projected</span><span><i class="tick"></i>the gate</span></div>
+    <div class="chart" id="c-exp"></div>
+    <figcaption>Projections, not results. Each row is the tuned draft against the stock draft under the same rule. Each range carries flash-2's slopes of 0.23 and 0.32 points a doubling to 10M and to 20M new train tokens, and takes new sources from the gain of an unseen source to that of a trained-on one. No size above 2.14M tokens has been trained.</figcaption>
+    <details><summary>The same as a table</summary><div class="scroll" id="t-exp"></div></details>
+  </figure>
+  <div class="scroll"><table class="w-wide">
+    <thead><tr><th>Question</th><th>Read on</th><th>It holds if</th><th>Then</th></tr></thead>
+    <tbody id="t-gates"></tbody>
+  </table></div>
+  <div class="stack">
+    <h3>What bounds the answer, outside training</h3>
+    <ul class="plain">
+      <li><b>The draft's temperature.</b> Measured above for the stock draft and flash-2's two checkpoints. Every checkpoint of flash-3 is swept the same way, and its rule C figures are given at its best temperature against the stock draft at its best.</li>
+      <li><b>The file that ships.</b> Measured in the first readings: today's 4-bit file is 1.2% under the float32 weights of the same draft, and the kit's export is now level with it or above. Every final figure of flash-3 is also given through the file, against today's.</li>
+      <li><b>A larger draft.</b> The stock Qwen3.5-2B, untrained, over every held-out set: minutes on a trainer.</li>
+      <li><b>The target's own MTP head.</b> A vendor's card gives it 2.50 to 3.08 tokens per pass at 3 drafted tokens on thinking text at xhigh effort, and a trained head drafter 2.83 to 3.26. The 0.8B has 2.28 stock and 2.39 tuned at 3 on our thinking text. Other prompts and another engine, so not like for like, and large enough to matter. The kit can measure it on our prompts with about an hour of the teacher.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="cost">
+  <h2>Cost and time</h2>
+  <figure>
+    <div class="tl" id="tl"></div>
+    <figcaption id="cap-tl"></figcaption>
+  </figure>
+  <div class="scroll"><table class="w-mid">
+    <thead><tr><th>Rented</th><th>Machine</th><th class="num">Hours</th><th class="num">Expected</th><th class="num">Stop at</th></tr></thead>
+    <tbody id="t-cost"></tbody>
+  </table></div>
+  <p class="prose small muted">Flash-1 cost $20.37 and flash-2 $7.32. The teacher's stop is $51.30 and not the $55 you allowed, because the account's credit was $53.84 that evening. You approved the trainers on 3 December (about $11, stop $16) and topped up the credit; they are rented when the recordings are verified at home.</p>
+</section>
+
+<section id="yours">
+  <h2>Yours to decide</h2>
+  <ol class="plain" id="l-yours"></ol>
+</section>
+
+<footer>
+  <p>Evidence: <code>reports/flash-2/report.md</code> and <code>reports/flash-1/training-review.md</code> in the repository, with their pages <a href="https://claude.ai/artifact/3GhPd9QmLnrtKu7GJc2Xbi">Flash-2 Pilot Outcome</a> and <a href="https://claude.ai/artifact/Xvp4vTBUSa8MBz2aUavHff">Flash-1 Training Review</a>. The plan in full, with its run book and how each number here was made: <code>reports/flash-3/plan.md</code>. The sources and their licences: <code>reports/flash-3/data-sources.md</code>.</p>
+  <p>Manifest sha256 0009b14d…5f37, 102,620 lines. The recorder was tested on an M1 Pro with the pinned 0.8B Q4_K_M, which has the target's vocabulary. The literature was read on 3 December 2026 through page readers: spot-check a number before quoting it outside.</p>
+</footer>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+// ---- numbers. D: from flash-2's files (reports/flash-3/plan.md, section 11). SRC, REC: from the manifest and the recorder test.
+const D = {
+  read: [
+    { n: "Eval", r: "rules G and A", b: "the gate's score", f1: 1.42, std: 1.85, lk: 1.84, gate: 10 },
+    { n: "Eval", r: "read under rule C", b: "default sampler under C", f1: 2.54, std: 2.57, lk: 3.49 },
+    { n: "Transfer", r: "rules G and A", b: "a source never trained on", f1: 0.44, std: 0.95, lk: 1.29, gate: 5 },
+    { n: "Transfer", r: "read under rule C", b: "", f1: 1.67, std: 1.80, lk: 3.28 },
+    { n: "Thinking text", r: "rule A", b: "outside the gate's score", f1: 5.9, std: 5.8, lk: 6.1 },
+    { n: "Thinking text", r: "rule C", b: "", f1: 9.3, std: 8.1, lk: 10.5 }
+  ],
+  traj: { tok: [0, 0.426, 0.852, 1.278, 1.704, 2.130], lkC: [0, 2.53, 2.81, 2.98, 3.18, 3.17], stdC: [0, 1.73, 2.07, 2.21, 2.48, 2.51], lkGA: [0, 1.10, 1.34, 1.55, 1.65, 1.87] },
+  src: [
+    { n: "GSM8K", k: "maths word problems", t: [24, 44, 90, 180], g: [1.62, 1.85, 2.41, 2.39] },
+    { n: "Magicoder", k: "coding problems", t: [68, 129, 260, 522], g: [1.92, 2.05, 2.44, 2.53] },
+    { n: "Dolly", k: "instructions", t: [35, 62, 105, 203], g: [1.56, 1.49, 1.83, 2.13] },
+    { n: "UltraChat", k: "chat", t: [73, 156, 280, 559], g: [1.14, 1.19, 1.38, 1.84] },
+    { n: "oasst2", k: "chat", t: [46, 95, 201, 405], g: [1.20, 0.99, 1.15, 1.47] },
+    { n: "Aya", k: "dozens of languages", t: [34, 69, 132, 270], g: [0.23, 0.15, 0.74, 1.26] },
+    { n: "CNN/DailyMail", k: "never trained on", t: [0, 0, 0, 0], g: [0.26, 0.59, 0.76, 0.95], unseen: true },
+    { n: "Thinking text", k: "all sources, rule A", t: [65, 131, 247, 528], g: [4.03, 4.90, 5.72, 5.76] }
+  ],
+  exp: [
+    { n: "Old eval", r: "rules G and A", b: "six sources, the gate's score", now: 1.85, lo: 2.1, hi: 2.9, gate: 10 },
+    { n: "Old eval", r: "rule C, best temperatures", b: "default sampler, each draft at its best", now: 1.9, lo: 2.2, hi: 3.0 },
+    { n: "New kinds", r: "rules G and A", b: "today measured on the new eval", now: 1.0, lo: 1.7, hi: 2.6 },
+    { n: "Transfer", r: "rules G and A", b: "CNN/DailyMail", now: 1.29, lo: 1.4, hi: 2.0, gate: 5 },
+    { n: "Thinking text", r: "rule C, best temperatures", b: "", now: 7.4, lo: 7.4, hi: 9.0 }
+  ]
+};
+const SRC = [
+  {"name": "magicoder", "kind": "code", "what": "A coding problem", "licence": "MIT", "share": 7.0, "first20k": 1401, "isNew": false, "med": 269},
+  {"name": "ultrachat", "kind": "chat", "what": "The first user turn of a conversation", "licence": "MIT", "share": 7.0, "first20k": 1423, "isNew": false, "med": 100},
+  {"name": "wildchat_east", "kind": "real traffic: zh, ja, ko, vi", "what": "The same in Chinese, Japanese, Korean and Vietnamese, about 1,500 each", "licence": "ODC-BY-1.0", "share": 6.0, "first20k": 1220, "isNew": true, "med": 43},
+  {"name": "wildchat_en", "kind": "real traffic, English", "what": "What people asked ChatGPT; some keep their earlier turns", "licence": "ODC-BY-1.0", "share": 6.0, "first20k": 1297, "isNew": true, "med": 149},
+  {"name": "wildchat_mid", "kind": "real traffic: ru, de, ar, tr", "what": "The same in Russian, German, Arabic and Turkish", "licence": "ODC-BY-1.0", "share": 6.0, "first20k": 1175, "isNew": true, "med": 74},
+  {"name": "wildchat_west", "kind": "real traffic: es, fr, pt, it", "what": "The same in Spanish, French, Portuguese and Italian", "licence": "ODC-BY-1.0", "share": 6.0, "first20k": 1146, "isNew": true, "med": 46},
+  {"name": "gsm8k", "kind": "maths", "what": "A maths word problem", "licence": "MIT", "share": 5.0, "first20k": 1049, "isNew": false, "med": 67},
+  {"name": "oasst2", "kind": "chat", "what": "The first message of a conversation", "licence": "Apache-2.0", "share": 5.0, "first20k": 961, "isNew": false, "med": 30},
+  {"name": "nemotron_tool", "kind": "tool calling", "what": "A request with the tools on offer listed in the system message", "licence": "CC-BY-4.0", "share": 5.0, "first20k": 1035, "isNew": true, "med": 680},
+  {"name": "numinamath", "kind": "competition maths", "what": "A competition maths problem", "licence": "Apache-2.0", "share": 5.0, "first20k": 981, "isNew": true, "med": 99},
+  {"name": "agentinstruct_code", "kind": "code, many languages", "what": "Code to trace, debug, edit or explain", "licence": "CDLA-Permissive-2.0", "share": 4.5, "first20k": 895, "isNew": true, "med": 444},
+  {"name": "nemotron_stem", "kind": "science", "what": "A science question, mostly multiple choice", "licence": "CC-BY-4.0", "share": 4.5, "first20k": 878, "isNew": true, "med": 188},
+  {"name": "aya", "kind": "67 languages", "what": "A prompt in a language other than English", "licence": "Apache-2.0", "share": 3.0, "first20k": 570, "isNew": false, "med": 38},
+  {"name": "dolly", "kind": "instructions", "what": "An instruction, after its context where it has one", "licence": "CC-BY-SA-3.0", "share": 3.0, "first20k": 614, "isNew": false, "med": 28},
+  {"name": "agentinstruct_creative", "kind": "writing", "what": "A creative or professional piece to write", "licence": "CDLA-Permissive-2.0", "share": 3.0, "first20k": 584, "isNew": true, "med": 266},
+  {"name": "agentinstruct_rc", "kind": "reading", "what": "Questions on a supplied web text", "licence": "CDLA-Permissive-2.0", "share": 3.0, "first20k": 597, "isNew": true, "med": 822},
+  {"name": "systemchats", "kind": "system prompts", "what": "A conversation under a persona or a rule", "licence": "Apache-2.0", "share": 3.0, "first20k": 578, "isNew": true, "med": 58},
+  {"name": "text_to_sql", "kind": "SQL", "what": "A schema with data, and a question to answer in SQL", "licence": "Apache-2.0", "share": 3.0, "first20k": 602, "isNew": true, "med": 142},
+  {"name": "agentinstruct_edit", "kind": "editing", "what": "A supplied text to edit, restyle or annotate", "licence": "CDLA-Permissive-2.0", "share": 2.5, "first20k": 485, "isNew": true, "med": 998},
+  {"name": "agentinstruct_logic", "kind": "logic", "what": "A puzzle or an analytical reasoning task", "licence": "CDLA-Permissive-2.0", "share": 2.5, "first20k": 493, "isNew": true, "med": 195},
+  {"name": "billsum", "kind": "long summaries", "what": "A US bill to summarise", "licence": "CC0-1.0", "share": 2.5, "first20k": 501, "isNew": true, "med": 1761},
+  {"name": "rag12000", "kind": "answers from a document", "what": "A document and a question to answer from it", "licence": "Apache-2.0", "share": 2.5, "first20k": 515, "isNew": true, "med": 816},
+  {"name": "smol_constraints", "kind": "constrained answers", "what": "A request with rules for the form of the answer", "licence": "Apache-2.0", "share": 2.5, "first20k": 501, "isNew": true, "med": 77},
+  {"name": "smol_rewrite", "kind": "rewriting", "what": "A text to rewrite as its system prompt says", "licence": "Apache-2.0", "share": 2.5, "first20k": 499, "isNew": true, "med": 179}
+];   // from reports/flash-3/manifest.json
+const REC = { price: 2.2815, bringup: 0.6, release: 0.4, heldout: 1.44, base: 150, patched: 180, fast: 335, cap: 20, pay: 45, stop: 51.3 };
+
+// reports/flash-3/draft_temperature.json: tokens per pass at 4 drafted tokens under rule C, eval, by the draft's temperature
+const TEMP = { t: [0, 0.3, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+  def: { stock: [2.632, 2.695, 2.701, 2.690, 2.669, 2.638, 2.598, 2.553], tuned: [2.676, 2.732, 2.751, 2.752, 2.745, 2.732, 2.712, 2.685], std: [2.676, 2.741, 2.754, 2.749, 2.733, 2.708, 2.674, 2.633] },
+  think: { stock: [2.445, 2.507, 2.522, 2.516, 2.502, 2.478, 2.446, 2.407], tuned: [2.593, 2.669, 2.700, 2.709, 2.709, 2.701, 2.684, 2.660], std: [2.586, 2.670, 2.699, 2.700, 2.691, 2.670, 2.641, 2.603] } };
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function S(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function H(tag, parent, text, cls) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const tip = $("tip");
+function showTip(x, y, title, rows) {
+  tip.replaceChildren();
+  H("b", tip, title);
+  for (const r of rows) {
+    const d = H("div", tip, null, "row");
+    if (r.c) { const k = H("i", d); k.style.borderColor = "var(" + r.c + ")"; }
+    H("span", d, r.v, "v"); H("span", d, r.l, "l");
+  }
+  tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight, pad = 12;
+  let px = x + pad, py = y + pad;
+  if (px + w > innerWidth - 8) px = x - w - pad;
+  if (py + h > innerHeight - 8) py = y - h - pad;
+  tip.style.left = Math.max(8, px) + "px"; tip.style.top = Math.max(8, py) + "px";
+}
+function hideTip() { tip.hidden = true; }
+function hover(node, title, rows) {
+  node.setAttribute("tabindex", "0");
+  node.setAttribute("aria-label", title + ": " + rows.map(r => r.v + " " + r.l).join(", "));
+  node.addEventListener("pointermove", e => showTip(e.clientX, e.clientY, title, rows));
+  node.addEventListener("pointerleave", hideTip);
+  node.addEventListener("focus", () => { const b = node.getBoundingClientRect(); showTip(b.right, b.top, title, rows); });
+  node.addEventListener("blur", hideTip);
+}
+function table(id, heads, rows) {
+  const t = H("table", $(id)); const tr = H("tr", H("thead", t));
+  heads.forEach((h, i) => H("th", tr, h, i ? "num" : ""));
+  const tb = H("tbody", t);
+  for (const r of rows) { const row = H("tr", tb); r.forEach((c, i) => H("td", row, String(c), i ? "num" : "")); }
+}
+// rows of [cell, ...] into an existing tbody; a cell is text, or {h: html-free parts} built by the caller
+function fill(id, rows, nums = []) {
+  const tb = $(id);
+  for (const r of rows) { const tr = H("tr", tb); r.forEach((c, i) => { const td = H("td", tr, null, nums.includes(i) ? "num" : ""); if (c instanceof Node) td.appendChild(c); else td.textContent = c; }); }
+}
+const draws = [];
+function chart(id, fn) {
+  const el = $(id);
+  const draw = () => { el.replaceChildren(); fn(el, Math.max(280, Math.floor(el.clientWidth))); };
+  draws.push(draw); draw();
+}
+function root(el, w, h, label) { return S("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, role: "group", "aria-label": label }, el); }
+// a horizontal bar from x0 to x1 with a rounded data end and a square start
+function bar(x0, x1, y, h, r) {
+  const d = x1 >= x0 ? 1 : -1; r = Math.min(r, Math.abs(x1 - x0));
+  return "M" + x0 + "," + (y - h / 2) + "H" + (x1 - d * r) + "Q" + x1 + "," + (y - h / 2) + " " + x1 + "," + (y - h / 2 + r) +
+    "V" + (y + h / 2 - r) + "Q" + x1 + "," + (y + h / 2) + " " + (x1 - d * r) + "," + (y + h / 2) + "H" + x0 + "Z";
+}
+const pct = (v, n = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(n) + "%";
+const nm = r => r.n + ", " + r.r;
+const two = (s, a, b, x, y, anchor) => { S("text", { x, y: b ? y - 1 : y + 4, "text-anchor": anchor, class: "lbl" }, s, a); if (b) S("text", { x, y: y + 12, "text-anchor": anchor }, s, b); };
+
+// 1. the readings: three thin bars a row, and the gate where there is one
+chart("c-read", (el, w) => {
+  const narrow = w < 560, lw = narrow ? 112 : 236, pr = 48, rh = 46, pt = 4, pb = 24, h = pt + D.read.length * rh + pb;
+  const s = root(el, w, h, "Gain in tokens per pass over the stock draft for flash-1 and for flash-2's two losses, under six readings, with the gate");
+  const x = v => lw + v / 11 * (w - lw - pr);
+  for (const t of [0, 2, 4, 6, 8, 10]) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: t ? "gridl" : "axisl" }, s); if (!narrow || t % 4 === 0 || t === 10) S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, t ? "+" + t + "%" : "0"); }
+  D.read.forEach((r, i) => {
+    const y = pt + i * rh + rh / 2, g = S("g", { class: "mark" }, s);
+    if (narrow) two(s, r.n, r.r, lw - 10, y, "end"); else two(s, nm(r), r.b, lw - 10, y, "end");
+    [[r.f1, "--ctx", -9], [r.std, "--s1-mid", 0], [r.lk, "--s1", 9]].forEach(b => S("path", { d: bar(x(0), x(b[0]), y + b[2], 7, 3), fill: "var(" + b[1] + ")" }, g));
+    S("rect", { x: x(0), y: y - 18, width: x(11) - x(0), height: 36, class: "hit" }, g);
+    hover(g, nm(r), [{ v: pct(r.f1, 2), l: "flash-1", c: "--ctx" }, { v: pct(r.std, 2), l: "flash-2, standard loss", c: "--s1-mid" }, { v: pct(r.lk, 2), l: "flash-2, served loss", c: "--s1" }].concat(r.gate ? [{ v: "+" + r.gate + "%", l: "the gate" }] : []));
+    S("text", { x: x(Math.max(r.f1, r.std, r.lk)) + 6, y: y + 13, class: "lbl" }, s, pct(r.lk, 1));
+    if (r.gate) { S("line", { x1: x(r.gate), x2: x(r.gate), y1: y - 17, y2: y + 17, class: "refl" }, s); S("text", { x: x(r.gate) - 6, y: y - 7, "text-anchor": "end", class: "lbl" }, s, "gate +" + r.gate + "%"); }
+  });
+});
+table("t-read", ["Reading", "Flash-1", "Flash-2, standard loss", "Flash-2, served loss", "Gate"], D.read.map(r => [nm(r), pct(r.f1, 2), pct(r.std, 2), pct(r.lk, 2), r.gate ? "+" + r.gate + "%" : ""]));
+
+// line charts: shared x, a crosshair that reads every series
+function lines(el, w, o) {
+  const pl = 46, pr = o.pr || 14, pt = 12, pb = 34, h = o.h || 230;
+  const s = root(el, w, h, o.label);
+  const X = v => pl + (v - o.x0) / (o.x1 - o.x0) * (w - pl - pr), Y = v => pt + (o.y1 - v) / (o.y1 - o.y0) * (h - pt - pb);
+  for (const t of o.yt) { S("line", { x1: pl, x2: w - pr, y1: Y(t), y2: Y(t), class: t === o.y0 ? "axisl" : "gridl" }, s); S("text", { x: pl - 7, y: Y(t) + 4, "text-anchor": "end" }, s, o.yf(t)); }
+  o.xt.forEach(t => S("text", { x: X(t[0]), y: h - pb + 16, "text-anchor": "middle" }, s, t[1]));
+  if (o.xl) S("text", { x: (pl + w - pr) / 2, y: h - 3, "text-anchor": "middle" }, s, o.xl);
+  for (const r of o.refs || []) {
+    if (r.x != null) { S("line", { x1: X(r.x), x2: X(r.x), y1: pt, y2: h - pb, class: "refl" }, s); S("text", { x: X(r.x) - 5, y: pt + 10, "text-anchor": "end", class: "lbl" }, s, r.t); }
+    else { S("line", { x1: pl, x2: w - pr, y1: Y(r.y), y2: Y(r.y), class: "refl" }, s); S("text", { x: pl + 6, y: Y(r.y) - 5, class: "lbl" }, s, r.t); }
+  }
+  for (const se of o.series) {
+    S("path", { d: se.p.map((p, i) => (i ? "L" : "M") + X(p[0]) + "," + Y(p[1])).join(""), fill: "none", stroke: "var(" + se.c + ")", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, s);
+    if (se.dots !== false) for (const p of se.p) S("circle", { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: "var(" + se.c + ")", stroke: "var(--bg)", "stroke-width": 2 }, s);
+    if (se.end) { const e = se.p[se.p.length - 1]; S("text", { x: X(e[0]) + 8, y: Y(e[1]) + 4 + (se.dy || 0), class: "lbl" }, s, se.end); }
+  }
+  const cross = S("line", { y1: pt, y2: h - pb, class: "cross", visibility: "hidden" }, s);
+  const xs = o.series[0].p.map(p => p[0]);
+  const hit = S("rect", { x: pl, y: pt, width: w - pl - pr, height: h - pt - pb, class: "hit", tabindex: 0, "aria-label": o.label + ". Use the arrow keys to read values." }, s);
+  let cur = -1;
+  const at = (i, cx, cy) => {
+    cur = i; cross.setAttribute("x1", X(xs[i])); cross.setAttribute("x2", X(xs[i])); cross.setAttribute("visibility", "visible");
+    showTip(cx, cy, o.tt(i), o.series.map(se => ({ v: o.vf(se.p[i][1]), l: se.name, c: se.c })));
+  };
+  hit.addEventListener("pointermove", e => {
+    const b = s.getBoundingClientRect(), px = (e.clientX - b.left) * (w / b.width); let bi = 0;
+    xs.forEach((v, i) => { if (Math.abs(X(v) - px) < Math.abs(X(xs[bi]) - px)) bi = i; });
+    at(bi, e.clientX, e.clientY);
+  });
+  const leave = () => { cross.setAttribute("visibility", "hidden"); hideTip(); cur = -1; };
+  hit.addEventListener("pointerleave", leave); hit.addEventListener("blur", leave);
+  hit.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault(); const i = Math.max(0, Math.min(xs.length - 1, cur + (e.key === "ArrowRight" ? 1 : -1)));
+    const b = s.getBoundingClientRect(); at(i, b.left + X(xs[i]) * (b.width / w), b.top + 20);
+  });
+}
+
+// 2. two speeds
+chart("c-traj", (el, w) => { const T = D.traj, ser = (n, c, v, end) => ({ name: n, c, end, p: T.tok.map((t, i) => [t, v[i]]) });
+  lines(el, Math.min(w, 680), { label: "Gain over the stock draft by train tokens seen, for the served loss under rule C and under rules G and A, and the standard loss under rule C",
+    h: 250, pr: w < 420 ? 44 : 60, x0: 0, x1: 2.2, y0: 0, y1: 3.5, yt: [0, 1, 2, 3], yf: t => t ? "+" + t + "%" : "0",
+    xt: [[0, "0"], [0.5, "0.5M"], [1, "1M"], [1.5, "1.5M"], [2, "2M"]], xl: "train tokens seen",
+    series: [ser("served loss, rule C", "--s1", T.lkC, "+3.2%"), ser("standard loss, rule C", "--s2", T.stdC, "+2.5%"), ser("served loss, rules G and A", "--s3", T.lkGA, "+1.9%")],
+    tt: i => T.tok[i] ? T.tok[i].toFixed(2) + "M tokens seen" : "The stock draft", vf: v => pct(v, 2) }); });
+table("t-traj", ["Train tokens seen", "Served loss, rule C", "Standard loss, rule C", "Served loss, rules G and A"], D.traj.tok.slice(1).map((t, i) => [t.toFixed(2) + "M", pct(D.traj.lkC[i + 1], 2), pct(D.traj.stdC[i + 1], 2), pct(D.traj.lkGA[i + 1], 2)]));
+
+// 3. a source pays from its first tokens: one dumbbell a source
+chart("c-src", (el, w) => {
+  const narrow = w < 560, lw = narrow ? 108 : 206, pr = 56, rh = 32, pt = 4, pb = 24, h = pt + D.src.length * rh + pb;
+  const s = root(el, w, h, "Gain over stock on each source's own text after an eighth of the data and after all of it");
+  const x = v => lw + v / 6.2 * (w - lw - pr);
+  for (const t of [0, 1, 2, 3, 4, 5, 6]) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: t ? "gridl" : "axisl" }, s); S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, t ? "+" + t + "%" : "0"); }
+  D.src.forEach((r, i) => {
+    const y = pt + i * rh + rh / 2, g = S("g", { class: "mark" }, s), a = r.g[0], b = r.g[3];
+    two(s, r.n, narrow ? "" : r.k, lw - 10, y, "end");
+    S("line", { x1: x(a), x2: x(b), y1: y, y2: y, stroke: "var(" + (r.unseen ? "--ctx-soft" : "--s1-mid") + ")", "stroke-width": 2 }, g);
+    S("circle", { cx: x(a), cy: y, r: 5, fill: "var(" + (r.unseen ? "--ctx-soft" : "--s1-mid") + ")", stroke: "var(--bg)", "stroke-width": 2 }, g);
+    S("circle", { cx: x(b), cy: y, r: 5, fill: "var(" + (r.unseen ? "--ctx" : "--s1") + ")", stroke: "var(--bg)", "stroke-width": 2 }, g);
+    S("rect", { x: x(0), y: y - 14, width: x(6.2) - x(0), height: 28, class: "hit" }, g);
+    hover(g, r.n, ["an eighth", "a quarter", "half", "all"].map((n, j) => ({ v: pct(r.g[j], 2), l: n + " of the data" + (r.unseen ? "" : ", " + r.t[j] + "k tokens of it") })));
+    S("text", { x: x(Math.max(a, b)) + 10, y: y + 4, class: "lbl" }, s, pct(b, 2));
+  });
+});
+table("t-src", ["Source", "An eighth", "A quarter", "Half", "All", "Tokens of it: an eighth to all"], D.src.map(r => [r.n + " (" + r.k + ")"].concat(r.g.map(v => pct(v, 2)), [r.unseen ? "none" : r.t[0] + "k to " + r.t[3] + "k"])));
+
+// 4. the draft's own temperature under rule C: 0 is rule A, 1 is what replay had
+function tempChart(id, d, y0, y1, yt, label) {
+  chart(id, (el, w) => lines(el, w, { label, h: 230, pr: 48, x0: 0, x1: 1, y0, y1, yt, yf: t => t.toFixed(1),
+    xt: [[0, "0, rule A"], [0.5, "0.5"], [1, "1.0"]], xl: "the draft's temperature",
+    series: [{ name: "tuned, served loss", c: "--s1", end: "tuned", p: TEMP.t.map((t, i) => [t, d.tuned[i]]) },
+      { name: "tuned, standard loss", c: "--s2", p: TEMP.t.map((t, i) => [t, d.std[i]]) },
+      { name: "stock draft", c: "--ctx", end: "stock", p: TEMP.t.map((t, i) => [t, d.stock[i]]) }],
+    tt: i => "Draft temperature " + TEMP.t[i] + (i ? "" : ", which is rule A"), vf: v => v.toFixed(3) + " tokens per pass" }));
+}
+tempChart("c-temp-def", TEMP.def, 2.5, 2.8, [2.5, 2.6, 2.7, 2.8], "Tokens per pass under rule C by the draft's temperature on the default sampler, for the stock draft and flash-2's two checkpoints");
+tempChart("c-temp-think", TEMP.think, 2.35, 2.75, [2.4, 2.5, 2.6, 2.7], "Tokens per pass under rule C by the draft's temperature on thinking text, for the stock draft and flash-2's two checkpoints");
+table("t-temp", ["Draft temperature", "Stock, default", "Served loss, default", "Standard loss, default", "Stock, thinking", "Served loss, thinking", "Standard loss, thinking"],
+  TEMP.t.map((t, i) => [t ? String(t) : "0, rule A"].concat([TEMP.def.stock, TEMP.def.tuned, TEMP.def.std, TEMP.think.stock, TEMP.think.tuned, TEMP.think.std].map(a => a[i].toFixed(3)))));
+
+// the strategy
+fill("t-levers", [
+  ["Breadth of kinds", "A source's first 25 to 70k tokens: +1.1 to +1.9% on its own text. An unseen source: half of a seen one.", "Twenty-four kinds from fourteen public sets instead of six from six, sampled across their own categories; twelve languages with 1,500 to 3,100 prompts each.", "New kinds go from about +1% to about +2% under rules G and A."],
+  ["Formats the stock draft is far from", "Thinking text had the largest distance to the target and the largest gain: +5.8% under rule A, 4.0 of it from 65k tokens.", "Tool calls, system prompts, earlier turns as context, long inputs, three thinking efforts; thinking at 35% of rollouts.", "Unknown. This is where a second case like thinking would be found."],
+  ["Depth", "+0.3 points a doubling over three doublings, under either reading.", "Up to 20M train tokens, ten times flash-1's.", "+0.3 to +1.1 on the six old sources."],
+  ["The recipe at the new size", "Best rate 2e-6 and flat below; a second pass memorises; the loss is not a lever once the draft has its temperature. The nearest published fine-tune of an aligned drafter runs one pass at 3e-6.", "One pass. The rate checked at 1e-6 and 4e-6. Averaged weights. The standard loss and one of NVIDIA's as arms.", "Tenths of a point."],
+  ["The draft's own temperature", "Measured: under rule C the stock draft is best at 0.5, 5.8% above its figure at the target's 1.0 and 2.6% above rule A. With each draft at its best, the two losses are level.", "Every rule C figure at the draft's best temperature and against the stock draft at its best. The loss arms are compared there.", "Nothing from training: it is a setting. It makes rule C worth 2.6 to 3.1% with the stock draft."],
+  ["What ships", "Measured: today's 4-bit file yields 1.2% fewer tokens per pass than the same weights in float32, and how the file is quantised moves it by more than a point.", "Every final figure also through the file, on llama.cpp, against the file the mesh loads today. The export gets an importance matrix and today's mix of precisions.", "Flash-2's gain survives whole: +1.36% over today's file. What more bits would add is the mesh's to weigh against draft time."],
+  ["The price of data", "The recorder is bound by one CPU core: 150 tokens/s with every GPU under a quarter busy. Per token and slot the server runs an exp over the whole vocabulary and saves state for a cache nobody reads.", "A patch that gives the same log-probabilities bit for bit, the cache off, more slots, a machine with a faster core.", "Measured: about 335 tokens/s on the rented teacher, 2.2 times flash-1's 150."]
+]);
+
+// 4. the mix
+function mix() {
+  if (!SRC.length) return;
+  chart("c-mix", (el, w) => {
+    const narrow = w < 560, lw = narrow ? 150 : 214, pr = 46, rh = narrow ? 24 : 30, pt = 4, pb = 24, h = pt + SRC.length * rh + pb, top = Math.ceil(Math.max(...SRC.map(r => r.share)) / 2) * 2;
+    const s = root(el, w, h, "Share of flash-3's train prompts by source");
+    const x = v => lw + v / top * (w - lw - pr);
+    for (let t = 0; t <= top; t += 2) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: t ? "gridl" : "axisl" }, s); S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, t + "%"); }
+    SRC.forEach((r, i) => {
+      const y = pt + i * rh + rh / 2, g = S("g", { class: "mark" }, s);
+      two(s, r.name, narrow ? "" : r.kind, lw - 10, y, "end");
+      S("path", { d: bar(x(0), x(r.share), y, 12, 4), fill: "var(" + (r.isNew ? "--s1" : "--ctx") + ")" }, g);
+      S("rect", { x: x(0), y: y - 11, width: x(top) - x(0), height: 22, class: "hit" }, g);
+      hover(g, r.name, [{ v: r.share.toFixed(1) + "%", l: "of train prompts" }, { v: r.first20k.toLocaleString("en-US"), l: "prompts in the first 20,000" }, { v: String(r.med), l: "tokens in a median prompt" }, { v: r.licence, l: r.isNew ? "new in flash-3" : "kept from flash-1" }]);
+      S("text", { x: x(r.share) + 6, y: y + 4, class: "lbl" }, s, r.share.toFixed(1) + "%");
+    });
+  });
+  for (const r of SRC) {
+    const tr = H("tr", $("t-sources")), a = H("td", tr), tag = H("span", null, r.isNew ? "new" : "kept", "tag" + (r.isNew ? "" : " old"));
+    a.textContent = r.name + " "; a.appendChild(tag);
+    H("td", tr, r.what); H("td", tr, r.licence, "nw"); H("td", tr, r.share.toFixed(1) + "%", "num"); H("td", tr, r.first20k.toLocaleString("en-US"), "num");
+  }
+}
+mix();
+
+// 6. tokens for dollars
+chart("c-budget", (el, w) => {
+  const R = REC, tok = (d, v) => Math.max(0, Math.min(R.cap, (d / R.price - R.bringup - R.release) * 3.6e-3 * v - R.heldout));
+  const xs = []; for (let d = 0; d <= R.stop; d += 2.5) xs.push(d);
+  const ser = [{ name: "at " + R.fast + " tokens/s, measured on this teacher with 96 slots", c: "--s1", dots: false, p: xs.map(d => [d, tok(d, R.fast)]), end: R.cap + "M" },
+    { name: "at " + R.patched + ", the estimate for flash-1's machine with the patch", c: "--s2", dots: false, p: xs.map(d => [d, tok(d, R.patched)]), end: tok(R.stop, R.patched).toFixed(0) + "M" },
+    { name: "at flash-1's " + R.base, c: "--ctx", dots: false, p: xs.map(d => [d, tok(d, R.base)]), end: tok(R.stop, R.base).toFixed(0) + "M", dy: 10 }];
+  lines(el, Math.min(w, 680), { label: "Train tokens recorded against dollars of teacher time", h: 240, pr: 46, x0: 0, x1: R.stop, y0: 0, y1: 24, yt: [0, 5, 10, 15, 20], yf: t => t + "M",
+    xt: [0, 10, 20, 30, 40, 50].map(t => [t, "$" + t]), xl: "teacher time, dollars", refs: [{ x: R.pay, t: "expected $" + R.pay }], series: ser,
+    tt: i => "$" + xs[i].toFixed(1) + " of teacher time", vf: v => v.toFixed(1) + "M train tokens" });
+  const lg = $("lg-budget"); lg.replaceChildren();
+  for (const se of ser) { const sp = H("span", lg), i = H("i", sp, null, "ln"); i.style.borderColor = "var(" + se.c + ")"; sp.append(se.name); }
+});
+
+// 7. the bar for breadth: flash-2's checkpoint on the new test set, a dot and its interval for each kind
+const BASE = [
+  {"n": "text_to_sql", "g": 1.8, "lo": 0.18, "hi": 3.31, "k": 20, "s": 3.59},
+  {"n": "smol_rewrite", "g": 1.65, "lo": -0.98, "hi": 4.32, "k": 16, "s": 2.68},
+  {"n": "agentinstruct_logic", "g": 1.48, "lo": 0.6, "hi": 2.35, "k": 16, "s": 2.91},
+  {"n": "billsum", "g": 1.26, "lo": 0.46, "hi": 2.12, "k": 16, "s": 2.69},
+  {"n": "agentinstruct_creative", "g": 1.24, "lo": 0.54, "hi": 1.95, "k": 20, "s": 2.62},
+  {"n": "agentinstruct_code", "g": 1.23, "lo": 0.57, "hi": 1.94, "k": 28, "s": 3.54},
+  {"n": "agentinstruct_edit", "g": 1.19, "lo": 0.23, "hi": 2.54, "k": 16, "s": 3.23},
+  {"n": "wildchat_west", "g": 1.01, "lo": 0.36, "hi": 1.7, "k": 38, "s": 2.46},
+  {"n": "systemchats", "g": 1.01, "lo": -0.37, "hi": 2.3, "k": 20, "s": 2.31},
+  {"n": "agentinstruct_rc", "g": 0.98, "lo": -0.32, "hi": 2.15, "k": 20, "s": 2.88},
+  {"n": "wildchat_en", "g": 0.96, "lo": 0.18, "hi": 1.72, "k": 38, "s": 2.56},
+  {"n": "wildchat_mid", "g": 0.8, "lo": 0.13, "hi": 1.45, "k": 38, "s": 2.42},
+  {"n": "nemotron_tool", "g": 0.74, "lo": -1.01, "hi": 2.71, "k": 32, "s": 3.44},
+  {"n": "wildchat_east", "g": 0.58, "lo": 0.06, "hi": 1.19, "k": 38, "s": 2.42},
+  {"n": "numinamath", "g": 0.55, "lo": 0.02, "hi": 1.18, "k": 32, "s": 3.8},
+  {"n": "nemotron_stem", "g": -0.41, "lo": -1.02, "hi": 0.17, "k": 28, "s": 3.18},
+  {"n": "smol_constraints", "g": -1.24, "lo": -2.91, "hi": 0.8, "k": 16, "s": 2.27},
+  {"n": "rag12000", "g": -1.66, "lo": -3.57, "hi": 2.59, "k": 16, "s": 3.33},
+  {"n": "gsm8k", "g": 3.01, "lo": 2.04, "hi": 4.22, "k": 32, "s": 4.0, "old": true},
+  {"n": "dolly", "g": 2.36, "lo": 1.27, "hi": 3.65, "k": 20, "s": 2.61, "old": true},
+  {"n": "magicoder", "g": 2.13, "lo": 1.22, "hi": 3.25, "k": 44, "s": 3.63, "old": true},
+  {"n": "oasst2", "g": 1.88, "lo": 0.88, "hi": 2.79, "k": 32, "s": 2.46, "old": true},
+  {"n": "ultrachat", "g": 1.45, "lo": 0.72, "hi": 2.16, "k": 44, "s": 2.43, "old": true},
+  {"n": "aya", "g": 1.4, "lo": 0.29, "hi": 2.96, "k": 20, "s": 2.39, "old": true}
+];   // reports/flash-3/data.json, baselines.lk-served.test.sources
+const KIND = Object.fromEntries(SRC.map(r => [r.name, r.kind]));
+// rows of {n, sub, a: [{g, lo, hi, c, l}]}: a dot for each of a, on its interval, over [lo, hi] percent
+function dots(id, rows, lo, hi, label, gapAt) {
+  chart(id, (el, w) => {
+    const narrow = w < 560, lw = narrow ? 132 : 250, pr = 54, rh = rows.some(r => r.sub) && !narrow ? 38 : rows.some(r => r.a.length > 1) ? 30 : 24, pt = 4, pb = 24, gap = gapAt ? 12 : 0, h = pt + rows.length * rh + gap + pb;
+    const s = root(el, w, h, label), x = v => lw + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (w - lw - pr);
+    for (let t = Math.ceil(lo); t <= hi; t++) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: t ? "gridl" : "refl" }, s); if (!narrow || t % 2 === 0) S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, t ? pct(t, 0) : "0"); }
+    rows.forEach((r, i) => {
+      const y = pt + i * rh + rh / 2 + (gapAt && i >= gapAt ? gap : 0), g = S("g", { class: "mark" }, s), off = r.a.length > 1 ? 5 : 0;
+      two(s, r.n, narrow ? "" : r.sub, lw - 10, y, "end");
+      r.a.forEach((p, j) => {
+        const yy = y + (j ? off : -off);
+        S("line", { x1: x(p.lo), x2: x(p.hi), y1: yy, y2: yy, stroke: "var(" + p.c + ")", "stroke-opacity": .45, "stroke-width": 2, "stroke-linecap": "round" }, g);
+        S("circle", { cx: x(p.g), cy: yy, r: 5, fill: "var(" + p.c + ")", stroke: "var(--bg)", "stroke-width": 2 }, g);
+        // the row's last dot is labelled to the right of its interval, one before it to the left
+        if (j === r.a.length - 1) S("text", { x: x(p.hi) + 8, y: yy + 4, class: "lbl" }, s, pct(p.g, 1));
+        else if (!narrow) S("text", { x: x(p.lo) - 8, y: yy + 4, "text-anchor": "end" }, s, pct(p.g, 1));
+      });
+      S("rect", { x: x(lo), y: y - rh / 2 + 1, width: x(hi) - x(lo), height: rh - 2, class: "hit" }, g);
+      hover(g, r.n, r.a.map(p => ({ v: pct(p.g, 2) + " [" + pct(p.lo, 2) + ", " + pct(p.hi, 2) + "]", l: p.l, c: r.a.length > 1 ? p.c : null })).concat(r.more || []));
+    });
+  });
+}
+dots("c-base", BASE.map(r => ({ n: r.n, sub: "", a: [{ g: r.g, lo: r.lo, hi: r.hi, c: r.old ? "--ctx" : "--s1", l: "over the stock draft, with its 95% interval" }],
+  more: [{ v: KIND[r.n], l: r.old ? "one of the six flash-2 trained on" : "never trained on" }, { v: String(r.k), l: "rollouts, greedy and default sampler" }, { v: r.s.toFixed(2), l: "tokens per pass, stock draft" }] })),
+  -4, 5, "Gain of flash-2's checkpoint over the stock draft on the new test set by kind of prompt, with 95% intervals: eighteen kinds it never trained on, then the six it did", 18);
+table("t-base", ["Kind", "Rollouts", "Stock, tokens per pass", "Flash-2 over stock", "95% interval"], BASE.map(r => [r.n + (r.old ? " (trained on)" : ""), r.k, r.s.toFixed(2), pct(r.g, 2), pct(r.lo, 2) + " to " + pct(r.hi, 2)]));
+
+// 8. the file: each kind of file against the one the mesh loads today, the stock draft and flash-2's checkpoint
+// SHIP:begin
+const SHIP = [
+  {"q": "float32", "n": "Float32 weights", "sub": "PyTorch, what training scores", "mb": null, "stock": [1.23, 1.06, 1.39], "tuned": [2.35, 2.14, 2.57], "like": [1.11, 0.92, 1.31], "think": [6.51, 5.85, 7.22], "eval": [3.32, 2.98, 3.65], "eval_like": [2.01, 1.73, 2.29], "transfer": [2.42, 2.07, 2.8], "transfer_like": [1.29, 0.97, 1.63]},
+  {"q": "bf16", "n": "bf16 file", "sub": "the export before any quantising", "mb": 1517, "stock": [1.24, 1.07, 1.4], "tuned": [2.37, 2.16, 2.58], "like": [1.12, 0.93, 1.32], "think": [6.52, 5.88, 7.24], "eval": [3.31, 2.96, 3.64], "eval_like": [2.02, 1.75, 2.29], "transfer": [2.47, 2.12, 2.83], "transfer_like": [1.35, 1.03, 1.68]},
+  {"q": "Q8_0", "n": "Q8_0 file", "sub": "8 bits", "mb": 812, "stock": [1.22, 1.05, 1.38], "tuned": [2.34, 2.13, 2.55], "like": [1.11, 0.92, 1.3], "think": [6.5, 5.87, 7.22], "eval": [3.35, 3.01, 3.68], "eval_like": [2.09, 1.82, 2.36], "transfer": [2.47, 2.13, 2.83], "transfer_like": [1.31, 1.01, 1.64]},
+  {"q": "Q4_K_M-mix", "n": "Q4_K_M, today's mix", "sub": "with a matrix: the kit's export now", "mb": 568, "stock": [0.24, 0.12, 0.36], "tuned": [1.36, 1.14, 1.58], "like": [1.11, 0.9, 1.34], "think": [5.57, 4.91, 6.29], "eval": [2.12, 1.8, 2.42], "eval_like": [1.89, 1.58, 2.16], "transfer": [1.66, 1.32, 2.01], "transfer_like": [1.52, 1.18, 1.86]},
+  {"q": "Q4_K_M-imat", "n": "Q4_K_M with a matrix", "sub": "", "mb": 535, "stock": [-0.24, -0.39, -0.1], "tuned": [1.01, 0.78, 1.24], "like": [1.25, 1.03, 1.48], "think": [4.98, 4.33, 5.64], "eval": [1.48, 1.19, 1.78], "eval_like": [1.8, 1.51, 2.09], "transfer": [1.28, 0.91, 1.65], "transfer_like": [1.7, 1.34, 2.06]},
+  {"q": "Q4_K_M", "n": "Q4_K_M, plain", "sub": "the kit's export until now", "mb": 535, "stock": [-1.24, -1.42, -1.06], "tuned": [0.24, -0.01, 0.48], "like": [1.49, 1.29, 1.71], "think": [4.57, 3.89, 5.29], "eval": [0.87, 0.56, 1.18], "eval_like": [2.06, 1.76, 2.35], "transfer": [0.55, 0.18, 0.96], "transfer_like": [2.08, 1.72, 2.45]},
+  {"q": "bartowski", "n": "Today's file", "sub": "bartowski's Q4_K_M of stock", "mb": 580, "stock": [0.0, 0.0, 0.0], "tuned": null, "like": null, "think": null, "eval": null, "eval_like": null, "transfer": null, "transfer_like": null}
+];   // reports/flash-3/data.json, gguf
+// SHIP:end
+const iv = t => t ? pct(t[0], 2) + " [" + pct(t[1], 2) + ", " + pct(t[2], 2) + "]" : "";
+dots("c-ship", SHIP.map(r => ({ n: r.n, sub: r.sub + (r.mb ? (r.sub ? ", " : "") + r.mb + " MB" : ""),
+  a: [r.stock && { g: r.stock[0], lo: r.stock[1], hi: r.stock[2], c: "--ctx", l: "the stock draft" }, r.tuned && { g: r.tuned[0], lo: r.tuned[1], hi: r.tuned[2], c: "--s1", l: "flash-2's checkpoint" }].filter(Boolean),
+  more: r.like ? [{ v: iv(r.like), l: "flash-2 over stock, both as this kind of file" }] : [] })),
+  -2, 3, "Tokens per pass on the new test set for each kind of draft file against the file the mesh loads today, for the stock draft and for flash-2's checkpoint, with 95% intervals");
+table("t-ship", ["File", "MB", "Stock, new test", "Flash-2, new test", "Flash-2 over stock, same kind of file", "Flash-2, thinking text", "Flash-2, flash-1's eval", "Flash-2, flash-1's transfer"],
+  SHIP.map(r => [r.n, r.mb || "", iv(r.stock), iv(r.tuned), iv(r.like), iv(r.think), iv(r.eval), iv(r.transfer)]));
+
+// the arms, the kit, the sets, the gates, the cost, the decisions
+fill("t-arms", [
+  ["Baselines", "No training: the stock draft and flash-2's two checkpoints over every new held-out set, which is done (first readings); the stock Qwen3.5-2B, on a trainer", "What breadth has to beat, and what a larger draft is worth untrained", "none"],
+  ["1", "lk-served at 2e-6: flash-2's best recipe, one pass over everything. Its averaged weights are replayed at every checkpoint.", "The reference: broader and deeper data, the same recipe; and the learning curve by kind of text", "all"],
+  ["2", "The standard loss at 2e-6", "Whether the two losses stay level at the new size, under rule A and at their best temperatures under C", "all"],
+  ["3, 4", "lk-served at 1e-6 and at 4e-6", "Where the best rate is at five to ten times the steps", "all"],
+  ["5", "0.9 total variation and 0.1 cross-entropy on the target's top token, from NVIDIA's code for this same draft", "A term aimed at the top token, which is what both rules read once the temperature is a setting", "half"],
+  ["6", "Arm 8 without thinking text", "What thinking text gives or costs ordinary text", "T"],
+  ["7", "The six old kinds only", "Breadth at equal tokens, read against arm 8 on the new kinds", "T"],
+  ["8", "All twenty-four kinds, a random draw of the same size", "", "T"],
+  ["Final", "The best of arms 1 to 5: its last step and its averaged weights, exported to GGUF", "What would ship", ""]
+], [3]);
+["Rollouts from two runs in one train set, with a filter by source or profile and a cap in tokens (arms 6 to 8).",
+ "A running average of the trained weights, scored and saved beside the last step.",
+ "A cap on input tokens per batch, and 4,096 input tokens instead of 2,048: the new sources have long prompts, and a batch is counted in loss positions today.",
+ "Each checkpoint scored on the old selection set, the new eval and thinking text separately.",
+ "One loss: total variation is a setting; the cross-entropy term is one line.",
+ "A draft temperature in replay, 0 to 1, swept for every checkpoint as it was here for flash-2's.",
+ "TRITON_F32_DEFAULT=ieee in the trainer's bootstrap, and one batch's gate gradients checked against the PyTorch path: version 0.6.0 of the kernels can get them wrong by up to 1.9 times in float32. If ours were, flash-2's recipe runs once more on flash-1's data as the reference.",
+ "A batch as three forward passes of rollouts of similar length, with a test that the loss and every gradient are what one padded tensor gives.",
+ "A tool that runs a GGUF over recorded text on llama.cpp and writes its top 20 per position. On the stock draft's bf16 file it picks PyTorch's top token at 99.76% of 24,158 positions.",
+ "A three-minute check on the trainer, before its arms start, of loss positions a second and peak memory with a batch as three forwards and as one.",
+ "Left out: the convolution's kernel from the Hub. It could not be tried here and is worth about a tenth of the speed."
+].forEach(t => H("li", $("l-kit"), t));
+fill("t-sets", [
+  ["Old eval", "599 of the six old sources", "exists (flash-1)", "Continuity with both pilots. 800 rollouts select as before, 398 check."],
+  ["Old transfer", "200 CNN/DailyMail articles", "exists (flash-1)", "The gate's transfer figure."],
+  ["New eval", "480 of the eighteen new kinds, 1,321 rollouts", "flash-3", "Breadth: half selects with the old 800, half checks."],
+  ["Test", "320 across all twenty-four kinds, 899 rollouts", "flash-3", "The final figure. It chooses nothing."],
+  ["Second transfer", "150 questions about a table given as JSON, 400 rollouts", "flash-3", "Whether the gain reaches a kind the draft has not seen. CNN/DailyMail no longer is one: bill summaries are in train."]
+]);
+table("t-exp", ["Reading", "Today", "Flash-3, projected", "Gate"], D.exp.map(r => [nm(r), pct(r.now, 2), pct(r.lo, 1) + " to " + pct(r.hi, 1), r.gate ? "+" + r.gate + "%" : ""]));
+chart("c-exp", (el, w) => {
+  const narrow = w < 560, lw = narrow ? 112 : 250, pr = narrow ? 30 : 100, rh = 40, pt = 4, pb = 24, h = pt + D.exp.length * rh + pb;
+  const s = root(el, w, h, "Today's gain and flash-3's projected range under five readings, with the gate");
+  const x = v => lw + v / 13 * (w - lw - pr);
+  for (const t of [0, 2, 4, 6, 8, 10, 12]) { S("line", { x1: x(t), x2: x(t), y1: pt, y2: h - pb, class: t ? "gridl" : "axisl" }, s); if (!narrow || t % 4 === 0) S("text", { x: x(t), y: h - 7, "text-anchor": "middle" }, s, t ? "+" + t + "%" : "0"); }
+  D.exp.forEach((r, i) => {
+    const y = pt + i * rh + rh / 2, g = S("g", { class: "mark" }, s);
+    if (narrow) two(s, r.n, r.r, lw - 10, y, "end"); else two(s, nm(r), r.b, lw - 10, y, "end");
+    S("rect", { x: x(r.lo), y: y - 6, width: Math.max(3, x(r.hi) - x(r.lo)), height: 12, rx: 4, fill: "var(--s1)" }, g);
+    S("circle", { cx: x(r.now), cy: y, r: 5, fill: "var(--ctx)", stroke: "var(--bg)", "stroke-width": 2 }, g);
+    S("rect", { x: x(0), y: y - 16, width: x(13) - x(0), height: 32, class: "hit" }, g);
+    hover(g, nm(r), [{ v: pct(r.now, 2), l: "today", c: "--ctx" }, { v: pct(r.lo, 1) + " to " + pct(r.hi, 1), l: "flash-3, projected", c: "--s1" }].concat(r.gate ? [{ v: "+" + r.gate + "%", l: "the gate" }] : []));
+    if (!narrow) S("text", { x: x(r.hi) + 8, y: y + 4, class: "lbl" }, s, pct(r.lo, 1) + " to " + pct(r.hi, 1));
+    if (r.gate) { S("line", { x1: x(r.gate), x2: x(r.gate), y1: y - 15, y2: y + 15, class: "refl" }, s); S("text", { x: x(r.gate) + 6, y: y - 6, class: "lbl" }, s, "gate"); }
+  });
+});
+fill("t-gates", [
+  ["G3 (a), as written", "Old eval and old transfer, rules G and A", "+10% and +5%", "Reported. Expected to fail, near +2.5% and +1.7%."],
+  ["Does breadth pay?", "New eval: all twenty-four kinds against the old six at equal tokens (arms 8 and 7)", "at least +0.5 points; the noise is 0.1", "The gain per source sets how any later recording is spread."],
+  ["Does depth pay?", "Test, across the pass of arm 1 and flash-2's four sizes", "above 0.5 points a doubling under the rule the mesh runs", "Below it, no more is recorded: a doubling costs more than it returns."],
+  ["Does it survive shipping?", "Test, the final weights as Q4_K_M and as Q8_0", "at least 80% of the float32 gain", "Flash-2's checkpoint keeps all of its gain as a 4-bit file. If the final weights do not, the draft ships as Q8_0."],
+  ["Speed, G3 (b)", "Flash-1's ring times, the final weights", "1.2× no draft, and above the stock draft's 1.89×", "It passes with the stock draft already; the figure is how much training adds."]
+]);
+
+// the timeline: hours from the rental, on a 48-hour track
+(function () {
+  const R = REC, v = R.fast, held = R.heldout / (3.6e-3 * v), recH = Math.min((R.pay / R.price) - R.bringup - R.release - held, R.cap / (3.6e-3 * v)), tEnd = R.bringup + held + recH + R.release, span = 48;
+  const rows = [["Teacher", [[0, R.bringup, "c", "bring-up and calibration"], [R.bringup, held, "b", "held-out sets"], [R.bringup + held, recH, "", "train prompts"]]],
+    ["Trainer 1", [[tEnd + 0.5, 9.5, "b", "baselines, arms 1, 7, 3, 5"]]], ["Trainer 2", [[tEnd + 0.5, 8, "b", "arms 8, 2, 6, 4"]]],
+    ["This Mac", [[0, tEnd, "c", "kit changes, GGUF tool, first readings"], [tEnd + 10, 9, "c", "GGUF replays, report"]]]];
+  const tl = $("tl");
+  for (const [name, segs] of rows) {
+    const row = H("div", tl, null, "row"); H("div", row, name); const tr = H("div", row, null, "track");
+    for (const [a, d, cls, what] of segs) { const e = H("div", tr, null, "seg" + (cls ? " " + cls : "")); e.style.left = (a / span * 100) + "%"; e.style.width = (d / span * 100) + "%"; e.title = what + ": " + d.toFixed(1) + " h"; }
+  }
+  const ax = H("div", tl, null, "axis"); H("div", ax, "hours from the rental"); const t = H("div", ax); [0, 12, 24, 36, 48].forEach(x => H("span", t, String(x)));
+  $("cap-tl").textContent = "The teacher, rented at 21:10 on 3 December: about " + R.bringup + " h to come up, " + held.toFixed(1) + " h for the held-out sets and " + recH.toFixed(1) + " h of train prompts at the " + v + " tokens/s it records at, then the release. The trainers, in the lighter blue, are approved and start when the recordings are verified at home: about 9.5 and 8 hours since a batch runs as three forwards. Grey is work that costs nothing.";
+  fill("t-cost", [
+    ["Teacher", "2 GPUs of 97 GB at $" + R.price.toFixed(2) + "/h, rented 3 December at 21:10", (R.pay / R.price).toFixed(1), "$" + R.pay, "$" + R.stop.toFixed(2)],
+    ["Trainers", "2 × one GPU of 32 GB or more, about $0.42/h", "9.5 and 8", "about $8, $11 approved", "$16"],
+    ["Disk and traffic", "billed apart", "", "about $2", ""],
+    ["All", "", "", "about $" + (R.pay + 10) + ", $" + (R.pay + 13) + " approved", "$" + Math.round(R.stop + 18)]
+  ], [2, 3, 4]);
+  $("f-cost").textContent = "about $" + (R.pay + 13) + " of rented time, $" + R.pay + " of it the teacher, which is rented and recording.";
+})();
+
+["How much of the mesh's traffic thinks. It sets the thinking share of the recordings (35% of rollouts proposed) and how the final figure is weighted.",
+ "The acceptance rule. Nothing in flash-3 waits for it, but it is worth more than the reports said: rule C with the draft drawn at about half the target's temperature gives 2.6 to 3.1% with the stock draft and no training, and adds to what training gives. It needs a new Pick in the mesh, which draws other tokens than today for the same seed. Rule B can be dropped.",
+ "The MTP head on our prompts: about an hour of the teacher at the end of the recording, about $2, inside the stop but not in what you approved.",
+ "The gate. +10% under rules G and A is not a figure this pilot can reach. The four questions above are proposed in its place.",
+ "Where the draft lives in public, open since the first plan.",
+ "Four bits or eight. As a Q8_0 file the draft yields about 1% more tokens per pass than as the 4-bit export and loses nothing to its float32 weights. The file is 40% larger, and it is the faster draft only if its step on the head's card is less than 7% slower than today's 4.38 ms. A few minutes of a ring would settle it; flash-3 rents none."
+].forEach(t => H("li", $("l-yours"), t));
+
+let timer, lastW = 0;
+new ResizeObserver(es => {
+  const w = Math.round(es[0].contentRect.width);
+  if (!w || w === lastW) return;
+  lastW = w; clearTimeout(timer); timer = setTimeout(() => draws.forEach(d => d()), 60);
+}).observe(document.querySelector(".wrap"));
+</script>

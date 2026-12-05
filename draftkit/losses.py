@@ -38,7 +38,7 @@ def served(vals, temp, top_p, top_k):
     return p / p.sum(-1, keepdim=True)
 
 
-def served_loss(logits, top_ids, top_logp, temp, top_p, top_k, eta=0.0):
+def served_loss(logits, top_ids, top_logp, temp, top_p, top_k, eta=0.0, w_ce=0.0):
     """The loss for a mesh whose acceptance reads the draft's distribution (rules B and C), on the distribution it
     draws from. Per position the target is the teacher's recorded top K under its rollout's sampler settings (temp,
     top_p, top_k [N]): exact, since Pick draws from the top 20.
@@ -49,7 +49,8 @@ def served_loss(logits, top_ids, top_logp, temp, top_p, top_k, eta=0.0):
     On greedy text the target is the teacher's top token and the student is taken at temperature 1, so kl is that
     token's cross-entropy. The two are mixed lam * kl + (1 - lam) * tv with lam = exp(-eta * (1 - tv)) over the
     batch, not differentiated: eta 0 is KL alone, and eta 3 moves from KL to TVD as acceptance rises (LK losses,
-    arXiv 2602.23881)."""
+    arXiv 2602.23881). w_ce is the weight of a third term, the cross-entropy of the target's top token at temperature
+    1, and the mix keeps the rest: a large eta with w_ce 0.1 is nine parts TVD to one of that cross-entropy."""
     k = int(top_k.max())
     z, ts = logits.float(), torch.where(temp > 0, temp, torch.ones_like(temp))
     p = served(top_logp[:, :k].float(), temp, top_p, top_k)
@@ -60,4 +61,7 @@ def served_loss(logits, top_ids, top_logp, temp, top_p, top_k, eta=0.0):
     q = (q[:, None, :] * (top_ids[:, :k, None] == i[:, None, :])).sum(-1)  # its mass on each of the teacher's
     tv = 1 - torch.minimum(p, q).sum(-1)
     lam = torch.exp(-eta * (1 - tv.detach()).mean())
-    return (lam * kl + (1 - lam) * tv).mean()
+    loss = lam * kl + (1 - lam) * tv
+    if w_ce:
+        loss = (1 - w_ce) * loss + w_ce * (z.logsumexp(-1) - z.gather(-1, top_ids[:, :1])[:, 0])
+    return loss.mean()

@@ -126,7 +126,7 @@ class Teacher:
         written position's top 10; their gaps to the top token, (lp_i - lp_0), must be the same at both. A temperature
         applied before recording would scale the gaps at 0.5 by two: the fitted slope says which. Batching moves
         single values by a few hundredths, so values are not compared one by one."""
-        lines = [x for x in lines if x["temperature"] > 0][:20]
+        lines = ([x for x in lines if x["temperature"] > 0] or lines)[:20]  # all greedy: the temperatures are set here
         a = await self.many(lines, 8, temperature=1.0, n_predict=4)
         b = await self.many(lines, 8, temperature=0.5, n_predict=4)
         g1, g2, worst = [], [], 0.0
@@ -158,8 +158,10 @@ def written(out, split):
 
 
 async def rollout(manifest, splits, out, server, model_dir, tokens=None, slots=16, k=40, n_predict=1024,
-                  shard_size=500, machine=(0, 1), backend="llamacpp"):
-    out = Path(out)
+                  shard_size=500, machine=(0, 1), backend="llamacpp", until=None):
+    """until: a time (epoch seconds) by which the last shard must be written; a shard that would end later, judging by
+    the one before it, is not started."""
+    out, last = Path(out), 0.0
     async with Teacher(server, model_dir, backend, k, n_predict) as t:
         for split in splits:
             if backend == "vllm" and split != "train":
@@ -178,11 +180,15 @@ async def rollout(manifest, splits, out, server, model_dir, tokens=None, slots=1
                 if tokens is not None and (have := written(out, split)) >= tokens:
                     print(f"{split}: {have} tokens written, the budget of {tokens:.0f} is reached")
                     break
+                if until is not None and time.time() + last > until:
+                    print(f"{split}: stopped before shard {s}, which would end after {until:.0f} (the last took "
+                          f"{last:.0f} s)", flush=True)
+                    return
                 t0 = time.monotonic()
                 rows = await t.many(lines[s * shard_size:(s + 1) * shard_size], slots)
                 shards.write(p, rows)
-                n = sum(len(r["gen_ids"]) for r in rows)
-                print(f"{p}: {len(rows)} rollouts, {n} tokens, {n / (time.monotonic() - t0):.0f} tokens/s", flush=True)
+                n, last = sum(len(r["gen_ids"]) for r in rows), time.monotonic() - t0
+                print(f"{p}: {len(rows)} rollouts, {n} tokens, {n / last:.0f} tokens/s", flush=True)
 
 
 async def calibrate(manifest, out, server, model_dir, slots_list, k=40, n_predict=256, backend="llamacpp",

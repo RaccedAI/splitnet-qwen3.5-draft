@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Stage 7 on the trusted machine: everything comes home and is checked before anything is destroyed.
 #   infra/collect.sh pull <run>     each instance writes MANIFEST.sha256 over its /workspace/run, then a last rsync.
+#                                   EXCLUDE=<pattern> leaves directories of that name out of both (sync_pull.sh)
 #                                   When all of it worked, runs/<run>/PULLED names the instances
 #   infra/collect.sh verify <run>   a manifest of every instance in PULLED, sha256 of every manifest line, then the
 #                                   inventory of section 9, row by row; stops at the first miss. On success writes
@@ -25,7 +26,7 @@ pull() {
     # < /dev/null: ssh would read the rest of the list as its input, and only the first instance would be reached
     ssh -i "$SK" -p "$port" -o BatchMode=yes -o UserKnownHostsFile="runs/$RUN/known_hosts" -o ConnectTimeout=20 \
       -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o LogLevel=ERROR "root@$host" \
-      'cd /workspace/run && find . -type f ! -name MANIFEST.sha256 ! -name "*.tmp" -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256' \
+      'cd /workspace/run && find . -type f ! -name MANIFEST.sha256 ! -name "*.tmp" '"${EXCLUDE:+! -path \"*/$EXCLUDE/*\"}"' -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256' \
       < /dev/null || die "$role: could not write its manifest"
   done <<< "$hosts"
   infra/sync_pull.sh "$RUN" once

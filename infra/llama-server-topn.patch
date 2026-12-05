@@ -1,0 +1,83 @@
+diff --git a/tools/server/server-common.cpp b/tools/server/server-common.cpp
+index 95c57f8..a17b35c 100644
+--- a/tools/server/server-common.cpp
++++ b/tools/server/server-common.cpp
+@@ -1816,7 +1816,7 @@ json format_response_rerank(
+ // other utils
+ //
+ 
+-std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int idx, size_t n_top) {
++std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int idx, size_t n_top, llama_token tok) {
+     std::vector<llama_token_data> cur;
+ 
+     const auto * logits = llama_get_logits_ith(ctx, idx);
+@@ -1855,14 +1855,37 @@ std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int i
+             max_l = std::max(max_l, t.logit);
+         }
+     }
++    // splitnet-qwen3.5-draft: p is set for the top n_top and for tok (the written token) only, to the same bits as
++    // before. The sum still runs over cur in its order, less the terms that cannot change it: exp(x) < 2^-24 for
++    // x < -17, and adding less than 2^-24 to a float sum that is already >= 1 leaves it as it is (the top token
++    // comes first and its term is 1). The terms that count are gathered without a branch: where the distribution
++    // is flat, a mispredicted skip costs more than the exp it saves.
++    const float x_min = n_top > 0 ? -17.0f : -std::numeric_limits<float>::infinity();
++    std::vector<float> xs(cur.size() - n_top);
++    size_t n_xs = 0;
++    for (size_t i = n_top; i < cur.size(); i++) {
++        const float x = cur[i].logit - max_l;
++        xs[n_xs] = x;
++        n_xs += !(x < x_min); // a NaN stays in the sum
++    }
+     float cum_sum = 0.0f;
+-    for (auto & t : cur) {
+-        float p = expf(t.logit - max_l);
+-        t.p = p;
+-        cum_sum += p;
++    for (size_t i = 0; i < n_top; i++) {
++        cur[i].p = expf(cur[i].logit - max_l);
++        cum_sum += cur[i].p;
++    }
++    for (size_t k = 0; k < n_xs; k++) {
++        cum_sum += expf(xs[k]);
++    }
++    for (size_t i = 0; i < n_top; i++) {
++        cur[i].p /= cum_sum;
+     }
+-    for (auto & t : cur) {
+-        t.p /= cum_sum;
++    for (size_t i = 0; i < cur.size(); i++) {
++        if (cur[i].id == tok) {
++            if (i >= n_top) {
++                cur[i].p = expf(cur[i].logit - max_l) / cum_sum;
++            }
++            break;
++        }
+     }
+ 
+     return cur;
+diff --git a/tools/server/server-common.h b/tools/server/server-common.h
+index c1a0f4d..6c20a25 100644
+--- a/tools/server/server-common.h
++++ b/tools/server/server-common.h
+@@ -590,7 +590,7 @@ struct server_metrics {
+ // other utils
+ //
+ 
+-std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int idx, size_t n_top);
++std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int idx, size_t n_top, llama_token tok);
+ 
+ std::string safe_json_to_str(const json & data);
+ 
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 0868466..fbc3f33 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -2243,7 +2243,7 @@ private:
+                 });
+             }
+         } else {
+-            std::vector<llama_token_data> cur = get_token_probabilities(ctx_tgt, idx, n_probs_request);
++            std::vector<llama_token_data> cur = get_token_probabilities(ctx_tgt, idx, n_probs_request, result.tok);
+             const size_t max_probs = cur.size();
+             const size_t n_probs = std::min(max_probs, n_probs_request);
+ 

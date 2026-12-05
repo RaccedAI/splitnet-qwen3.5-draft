@@ -26,8 +26,10 @@ serve() { # the plan's server command, its log and a /metrics scrape a minute in
     # ls exits 2 when either glob matches nothing (the teacher's shards, or the rehearsal's single file): not fatal
     target=$(ls "$M"/target/*/*-00001-of-*.gguf "$M"/target/*Q4_K_M.gguf 2> /dev/null | head -n 1 || true)
     [ -n "$target" ] || { echo "no target GGUF under $M/target" >&2; exit 1; }
+    # --cache-ram 0: the recorder sends cache_prompt false, yet the server saved every finished slot's state (230 MiB,
+    # 0.1 s) into its prompt cache: 2.6% of flash-1's recording, and at 64 slots a save of every idle slot per launch
     nohup "$L/build/bin/llama-server" -m "$target" -ngl all -sm layer -np "$np" -c $((np * 4096)) --metrics \
-      --host 127.0.0.1 --port 8080 > "$R/teacher/server-np$np-$(date +%s).log" 2>&1 &
+      --cache-ram 0 --host 127.0.0.1 --port 8080 > "$R/teacher/server-np$np-$(date +%s).log" 2>&1 &
   fi
   pid=$!
   if ! kill -0 "$(cat "$R/teacher/scrape.pid" 2> /dev/null)" 2> /dev/null; then
@@ -56,9 +58,10 @@ if [ "$ROLE" = vllm ]; then
 else
   if [ ! -x "$L/build/bin/llama-server" ]; then
     # The patch: llama-server drops the probabilities of a token that ends mid-character (the text waits for the
-    # rest of it), so the top 40 of every split character would be missing; it records them
+    # rest of it), so the top 40 of every split character would be missing; it records them. The topn patch: the
+    # same top 40 and log-probs, bit for bit, without an exp over the whole vocabulary for every written token
     [ -d "$L" ] || { git clone --depth 1 --branch "$LLAMA_CPP_TAG" https://github.com/ggml-org/llama.cpp "$L" &&
-      git -C "$L" apply "$PWD/infra/llama-server-probs.patch"; }
+      git -C "$L" apply "$PWD/infra/llama-server-probs.patch" "$PWD/infra/llama-server-topn.patch"; }
     cmake -S "$L" -B "$L/build" -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=native -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release
     cmake --build "$L/build" -j "$(nproc)" --target llama-server llama-quantize llama-perplexity
   fi

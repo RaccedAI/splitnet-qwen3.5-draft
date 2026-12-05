@@ -9,9 +9,17 @@ Rules (temp > 0 texts get A, B, C; greedy texts get G, which B and C equal there
   G, A  the draft's top token against the token the target wrote; exact
   B     the draft's own Pick with the head's (seed, step); exact in expectation
   C     both draw by a race on shared noise; exact in expectation
+  C@r   rule C with the draft drawing at r times the rollout's temperature and the target at the rollout's. C@1 is
+        C; at C@0 the draft's whole mass is on its top token, which is A. run writes C_AT; a checkpoint's score in
+        training asks for none
+
+A draft that is a .gguf file is run by llama.cpp instead (gguf_topk): the file the mesh would load, quantised or not.
 """
 import csv
 import json
+import os
+import subprocess
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -23,15 +31,18 @@ from . import sampler, shards
 
 GMAX = 16
 PAD = 248044
+C_AT = ["C@0.3", "C@0.4", "C@0.5", "C@0.6", "C@0.7", "C@0.8"]  # drafts so far are best at 0.4 to 0.7 of the temperature
 
 
 def accept(rule, pid, plg, qid, qlg, y, k, temp, top_p):
     """P(the draft's proposal at a position is accepted), per row. pid, plg [N, >=k]: the target's candidates and log-
-    probs in TopK order; qid, qlg: the draft's; y [N]: the token the target wrote there."""
+    probs in TopK order; qid, qlg: the draft's; y [N]: the token the target wrote there. Both draw at temp, the
+    rollout's, unless the rule names a ratio of it for the draft ("C@0.5")."""
     if rule in ("G", "A"):
         return (qid[:, 0] == y).astype(np.float64)
     pid, qid = pid[:, :k], qid[:, :k]
-    pp, qq = sampler.dist(plg, k, temp, top_p), sampler.dist(qlg, k, temp, top_p)
+    ratio = float(rule.partition("@")[2] or 1)
+    pp, qq = sampler.dist(plg, k, temp, top_p), sampler.dist(qlg, k, temp * ratio, top_p)
     at_p, at_q = pid == y[:, None], qid == y[:, None]
     py, qy = (pp * at_p).sum(1), (qq * at_q).sum(1)
     ok = (py > 0) & (qy > 0)  # py == 0: Pick could not have drawn y (llama.cpp's sampler cut it differently)
@@ -80,8 +91,8 @@ def profiles(path):
     return yaml.safe_load(Path(path).read_text())["profiles"]
 
 
-def rules(temp):
-    return ["G"] if temp <= 0 else ["A", "B", "C"]
+def rules(temp, more=()):
+    return ["G"] if temp <= 0 else ["A", "B", "C", *more]
 
 
 def device():
@@ -96,15 +107,39 @@ def load_draft(path, revision=None, dev=None):
     every device: the stock weights sit on the bf16 grid and a fine-tune moves most of them by about one step of it,
     so a tuned checkpoint loaded as bf16 is partly the stock draft again. It also makes a replay score what training
     scored."""
+    if str(path).endswith(".gguf"):
+        return Path(path)  # draft_topk hands it to llama.cpp
     import torch
     from transformers import AutoModelForCausalLM
     return AutoModelForCausalLM.from_pretrained(path, revision=revision, dtype=torch.float32).to(dev or device())
+
+
+def gguf_topk(gguf, rollouts, k):
+    """draft_topk for a GGUF: infra/gguf_topk.cpp over the same tokens, built on first use against the llama.cpp of
+    $LLAMA_CPP (default /workspace/llama.cpp; its build/bin holds the shared library, as the bootstraps build it)."""
+    L = Path(os.environ.get("LLAMA_CPP", "/workspace/llama.cpp")).resolve()
+    exe, src = L / "build/bin/gguf-topk", Path("infra/gguf_topk.cpp")
+    if not exe.exists() or exe.stat().st_mtime < src.stat().st_mtime:
+        subprocess.run(["c++", "-std=c++17", "-O2", src, f"-I{L}/include", f"-I{L}/ggml/include",
+                        f"-L{L}/build/bin", "-lllama", f"-Wl,-rpath,{L}/build/bin", "-o", exe], check=True)
+    n = k + 8  # a margin, as draft_topk's, so that sampler.order settles the ties at the k-th place
+    with tempfile.TemporaryDirectory() as d:
+        np.concatenate([np.concatenate([[len(r["prompt_ids"]), len(r["gen_ids"])], r["prompt_ids"], r["gen_ids"]])
+                        for r in rollouts]).astype("<i4").tofile(f"{d}/in")
+        subprocess.run([exe, gguf, f"{d}/in", f"{d}/out", str(n)], check=True, stderr=subprocess.DEVNULL)
+        raw = np.fromfile(f"{d}/out", dtype=np.dtype([("ids", "<i4", (n,)), ("lg", "<f4", (n,))]))
+    cut = np.cumsum([len(r["gen_ids"]) for r in rollouts])
+    assert len(raw) == cut[-1], f"{exe} wrote {len(raw)} positions for {cut[-1]} generated tokens"
+    ids, lg = sampler.order(raw["ids"].astype(np.int64), raw["lg"])
+    return list(zip(np.split(ids[:, :k], cut[:-1]), np.split(lg[:, :k], cut[:-1])))
 
 
 def draft_topk(model, rollouts, k, max_tokens=16384, chunk=512, each=None):
     """The draft's top k (ids and logits, TopK order) at every generated position of each rollout: [T, k] each.
     each(i, c, logits, top_ids, top_logp) is called with every chunk of logits as it exists: rollout i from its
     position c on, next to the target's recorded top K there (for a loss on held-out text)."""
+    if isinstance(model, Path):
+        return gguf_topk(model, rollouts, k)
     import torch
     dev = next(model.parameters()).device
     was = model.training
@@ -160,8 +195,9 @@ def score_parts(groups, gamma=4, rule="A"):
     return (sum(parts.values()) / len(parts) if parts else 0.0), parts
 
 
-def acceptances(model, rollouts, prof, each=None):
-    """Per rollout and rule: the acceptance of every generated position. each: see draft_topk."""
+def acceptances(model, rollouts, prof, each=None, more=()):
+    """Per rollout and rule: the acceptance of every generated position. each: see draft_topk. more: rules beyond
+    A, B and C for the rollouts with a temperature above 0 (C_AT)."""
     k = max(p["top_k"] for p in prof.values())
     q = draft_topk(model, rollouts, k, each=each)
     out = []
@@ -173,7 +209,7 @@ def acceptances(model, rollouts, prof, each=None):
         pid, plg = sampler.order(r["top_ids"], r["top_logp"])
         y = r["gen_ids"]
         out.append({rule: accept(rule, pid, plg, qid, qlg, y, s["top_k"], s["temperature"], s["top_p"])
-                    for rule in rules(s["temperature"])})
+                    for rule in rules(s["temperature"], more)})
     return out
 
 
@@ -216,7 +252,7 @@ def run(draft, rollouts_dir, out, splits=("eval", "transfer"), profiles_file="co
     prof = profiles(profiles_file)
     rows = shards.load(shards.paths(rollouts_dir, splits))[:limit]
     model = load_draft(draft, revision)
-    acc = acceptances(model, rows, prof)
+    acc = acceptances(model, rows, prof, more=C_AT)
 
     pq.write_table(pa.Table.from_pylist(
         [{"sample_id": r["sample_id"], "split": r["split"], "source": r["source"], "profile": r["profile"], "rule": rule,

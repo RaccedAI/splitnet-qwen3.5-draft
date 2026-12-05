@@ -1,10 +1,14 @@
 """infra/collect.sh and infra/vast.sh destroy, the guard around the rented machines: pull must reach every instance,
 verify must refuse a pull that did not finish, an instance without a manifest at home, and an inventory file that is
-missing or empty, and destroy must take one instance alone only once that instance is verified."""
+missing or empty, and destroy must take one instance alone only once that instance is verified. And run flash-3's
+trainers: rent with a numbered trainer, infra/pilot.sh with its arms on stub commands, and what infra/gate_grad.py
+shows without CUDA."""
 import hashlib
+import importlib.util
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -22,6 +26,16 @@ API = """while [ $# -gt 0 ]; do case $1 in -X) m=$2; shift ;; https://*) u=$1 ;;
 echo "$m ${u#https://console.vast.ai/api}" >> "$LOG"
 [ "$m" = GET ] || { echo '{"success": true}'; exit; }
 echo '{"instances": [{"id": 1, "label": "draft-r-t"}, {"id": 2, "label": "draft-r-u"}, {"id": 3, "label": "mesh"}]}'"""
+# and as rent uses it: the offer search, whose filter must be JSON, the ask, the key, the instance once it runs
+RENT = """while [ $# -gt 0 ]; do case $1 in -X) m=$2; shift ;; -d) d=$2; shift ;; https://*) u=$1 ;; esac; shift; done
+echo "$m ${u#https://console.vast.ai/api} $d" >> "$LOG"
+case "$m $u" in
+  POST*/bundles/) echo "$d" | jq -e . > /dev/null || exit 22
+    echo '{"offers": [{"id": 7, "num_gpus": 1, "gpu_name": "g", "gpu_ram": 48000, "cpu_ram": 64000, "disk_space": 200,
+      "inet_down": 900, "inet_up": 900, "inet_down_cost": 0, "inet_up_cost": 0, "reliability2": 1, "dph_total": 1}]}' ;;
+  PUT*/asks/7/) echo '{"new_contract": 9}' ;;
+  GET*) echo '{"instances": {"actual_status": "running", "ssh_host": "h", "ssh_port": 1}}' ;;
+esac"""
 
 
 def tree(tmp_path, empty=()):
@@ -40,11 +54,12 @@ def tree(tmp_path, empty=()):
     return d
 
 
-def run(tmp_path, script, *args):
+def run(tmp_path, script, *args, **kw):
     """A script of infra/ in the checkout, with the stubs of bin/ before the real commands and LOG for their notes."""
     env = {**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "LOG": str(tmp_path / "log"),
            "VAST_API_KEY": "k"}
-    return subprocess.run(["bash", f"infra/{script}", *args], cwd=tmp_path, capture_output=True, text=True, env=env)
+    return subprocess.run(["bash", f"infra/{script}", *args], cwd=tmp_path, capture_output=True, text=True, env=env,
+                          **kw)
 
 
 def stub(tmp_path, name, body):
@@ -98,7 +113,36 @@ def test_one_instance_is_released_alone(tmp_path):
     assert run(tmp_path, "collect.sh", "verify", "r", "t").returncode == 0
     assert (d / "VERIFIED.t").exists() and not (d / "VERIFIED").exists()
     assert destroy("u") and destroy() and not deleted()  # u is not verified, and neither is the run
+    assert run(tmp_path, "vast.sh", "stop", "r", "u").returncode == 0  # stopping needs no verification: nothing is lost
+    assert "PUT /v0/instances/2/" in (tmp_path / "log").read_text() and not deleted()
     assert destroy("t") == 0 and deleted() == ["DELETE /v0/instances/1/"]
+
+
+@pytest.mark.skipif(not shutil.which("jq"), reason="infra/vast.sh needs jq")
+def test_a_numbered_trainer_is_rented_as_a_trainer(tmp_path, monkeypatch):
+    """rent trainer2: the trainer's offer filter with GPU_RAM as its floor of memory per GPU, the label
+    draft-<run>-trainer2 and the trainer's bootstrap. A name that only begins like one is no role."""
+    d = tree(tmp_path)
+    for f in (d / "manifest/prompts.jsonl", tmp_path / "tokenizer.json", tmp_path / "key.pub"):
+        f.write_text("x")
+    stub(tmp_path, "bin/curl", RENT)
+    stub(tmp_path, "bin/ssh", 'cat > /dev/null; echo "ssh $*" >> "$LOG"')
+    stub(tmp_path, "bin/tar", "exit 0")
+    for k, v in {"SSH_KEY": str(tmp_path / "key"), "TARGET_MODEL_DIR": str(tmp_path), "GPU_RAM": "46000"}.items():
+        monkeypatch.setenv(k, v)
+    for k in ("MACHINE", "MAX_DPH"):
+        monkeypatch.delenv(k, raising=False)
+    r = run(tmp_path, "vast.sh", "rent", "trainer2", "r", input="y\n")
+    log = (tmp_path / "log").read_text()
+    assert r.returncode == 0, r.stderr
+    assert '"num_gpus": {"eq": 1}, "gpu_ram": {"gte": 46000}' in log and '"label":"draft-r-trainer2"' in log
+    assert "infra/bootstrap_trainer.sh" in log and "bootstrap_teacher" not in log
+    (tmp_path / "log").write_text("")
+    r = run(tmp_path, "vast.sh", "rent", "trainer2b", "r", input="y\n")
+    assert r.returncode and "not trainer2b" in r.stderr and not (tmp_path / "log").read_text()
+    monkeypatch.setenv("GPU_RAM", "48")  # GB where MB are meant would rent any card
+    r = run(tmp_path, "vast.sh", "rent", "trainer", "r", input="y\n")
+    assert r.returncode and "GPU_RAM" in r.stderr and not (tmp_path / "log").read_text()
 
 
 def test_release_destroys_only_what_verify_passed(tmp_path):
@@ -112,6 +156,34 @@ def test_release_destroys_only_what_verify_passed(tmp_path):
         log = (tmp_path / "log").read_text().splitlines()
         assert (r.returncode == 0) == (rc == 0) and ("vast destroy r t" in log) == (rc == 0)
         assert log.index("collect pull r") < log.index("collect verify r t")
+
+
+def test_release_by_the_clock(tmp_path, monkeypatch):
+    """A budget as two times. STOP_AT releases a machine whose pilot has not ended, verified. HARD_AT stops one whose
+    release keeps failing, and does not destroy it: its disk holds what did not come home. Without HARD_AT that
+    machine stays up."""
+    (tmp_path / "infra").mkdir()
+    (tmp_path / "runs/r").mkdir(parents=True)
+    shutil.copy(ROOT / "infra/release.sh", tmp_path / "infra/release.sh")
+    stub(tmp_path, "infra/vast.sh", 'echo "vast $1 $2 $3" >> "$LOG"; [ "$1" != ssh ]')  # the pilot never ends
+    stub(tmp_path, "infra/sync_pull.sh", 'echo "sync $*" >> "$LOG"')
+
+    def release(verify_rc, **env):
+        stub(tmp_path, "infra/collect.sh", f'echo "collect $*" >> "$LOG"; [ "$1" != verify ] || exit {verify_rc}')
+        (tmp_path / "log").write_text("")
+        for k in ("STOP_AT", "HARD_AT"):
+            monkeypatch.setenv(k, env[k]) if k in env else monkeypatch.delenv(k, raising=False)
+        monkeypatch.setenv("EVERY", "0")
+        return run(tmp_path, "release.sh", "r", "t").returncode, (tmp_path / "log").read_text().splitlines()
+
+    rc, log = release(0, STOP_AT="1")  # its time has come: pulled, verified, destroyed
+    assert rc == 0 and log.index("collect verify r t") < log.index("vast destroy r t")
+    assert not (tmp_path / "runs/r/VERIFIED.t").exists()
+    rc, log = release(1, STOP_AT="1")  # a verify that fails and no hard stop: the machine stays up
+    assert rc and "vast destroy r t" not in log
+    rc, log = release(1, HARD_AT="1")  # the hard stop: one more pull, then stopped, never destroyed unverified
+    assert rc == 0 and log.index("sync r once") < log.index("vast stop r t") and "vast destroy r t" not in log
+    assert not (tmp_path / "runs/r/VERIFIED.t").exists()
 
 
 def test_fetch_resumes_in_ranges_and_checks_the_sum(tmp_path, monkeypatch):
@@ -134,3 +206,132 @@ dd if="$REMOTE" of="$o" bs=1 skip="$a" count=$((b - a + 1)) 2> /dev/null""")
     r = run(tmp_path, "fetch.sh", "o/r", "rev", "out", "d/f.gguf")
     assert r.returncode == 0, r.stderr
     assert (tmp_path / "out/d/f.gguf").read_bytes() == data and not (tmp_path / "out/.parts").exists()
+
+
+# draftkit as infra/pilot.sh calls it: a replay leaves its score.json, train its sweep's choice or its arms' weights,
+# and a1-lk, the arm that keeps them, two checkpoints. A replay of a checkpoint needs its weights; FAIL names one
+# that fails, or with EXIT=0 one that ends well and leaves no score.json
+DRAFTKIT = """echo "${TRITON_F32_DEFAULT:-} draftkit $*" >> "$LOG"
+cmd=$1
+while [ $# -gt 0 ]; do case $1 in --out) out=$2 ;; --arms) arms=$2 ;; --draft) draft=$2 ;; esac; shift; done
+case "$cmd $draft" in "replay /"*) [ -f "$draft/model.safetensors" ] || exit 1 ;; esac
+[ "${out##*/}" != "${FAIL:-}" ] || exit "${EXIT:-1}"
+mkdir -p "$out"
+[ "$cmd" != replay ] || touch "$out/score.json"
+[ "$cmd" != train ] || echo '{"best": {"checkpoint": "mix/ckpt-000001"}}' > "$out/sweep.json"
+[ "$cmd" != train ] || [ -n "$arms" ] || kept=mix/ckpt-000001
+for a in $(echo "$arms" | tr , ' '); do
+  kept="$kept $a/final $a/final-ema"
+  [ "$a" != a1-lk ] || kept="$kept $a/ckpt-000002 $a/ckpt-000004"
+done
+for d in $kept; do mkdir -p "$out/$d" && touch "$out/$d/model.safetensors"; done
+for a in $(echo "$arms" | tr , ' '); do touch "$out/$a/result.json"; done"""
+
+
+FINAL = ("final", "final-ema")
+
+
+def test_the_pilot_trains_the_arms_and_resumes(tmp_path, monkeypatch):
+    """infra/pilot.sh on a trainer whose /workspace is tmp_path. With ARMS: the gate-gradient check, which may fail,
+    the baselines, the arms and each arm's replays, all under TRITON_F32_DEFAULT=ieee; a second run makes what is
+    missing and nothing twice. A checkpoint an arm kept is replayed like its last weights and then deleted, and
+    never before both of its replays are there. Without ARMS: the pilot of flash-1 and flash-2."""
+    w, R = tmp_path / "draft", tmp_path / "run"
+    (w / "infra").mkdir(parents=True)
+    (w / ".venv").mkdir()
+    (w / "infra/pilot.sh").write_text((ROOT / "infra/pilot.sh").read_text().replace("/workspace", str(tmp_path)))
+    shutil.copy(ROOT / "versions.env", w / "versions.env")
+    stub(w, ".venv/bin/draftkit", DRAFTKIT)
+    stub(w, ".venv/bin/python", f'[ "$1" != -c ] || exec "{sys.executable}" "$@"\necho "python $*" >> "$LOG"; exit 1')
+
+    def pilot(role):
+        (w / "log").write_text("")
+        r = run(w, "pilot.sh", role)
+        assert r.returncode == 0 and r.stdout.splitlines()[-1].endswith(f" pilot {role} done"), r.stderr
+        return (w / "log").read_text().replace(str(R), "R").splitlines()
+
+    for k, v in {"ARMS": "a1-lk,a7-old6", "BASELINES": "1", "TRAIN_CONFIG": None, "TRITON_F32_DEFAULT": None}.items():
+        monkeypatch.setenv(k, v) if v else monkeypatch.delenv(k, raising=False)
+    log = pilot("trainer2")
+    assert log[0] == "python infra/gate_grad.py configs/train.flash3.yaml --rollouts R/rollouts --out R/gate_grad.json"
+    assert all(x.startswith("ieee draftkit ") for x in log[1:])
+    assert [x.rsplit("/", 1)[1] for x in log[1:]] == [
+        "stock-old", "stock-new", "stock2b-old", "stock2b-new", "train",
+        "a1-lk-last-old", "a1-lk-last-new", "a1-lk-ema-old", "a1-lk-ema-new",
+        "a1-lk-000002-old", "a1-lk-000002-new", "a1-lk-000004-old", "a1-lk-000004-new", "train",
+        "a7-old6-last-old", "a7-old6-last-new", "a7-old6-ema-old", "a7-old6-ema-new"]
+    old = " --rollouts R/rollouts-old --split eval,transfer --profiles configs/prompts.yaml --out R/replay/"
+    new = " --rollouts R/rollouts --split eval,test,transfer --profiles configs/prompts.flash3.yaml --out R/replay/"
+    assert all((old if x.endswith("-old") else new) in x for x in log[1:] if " replay " in x)
+    assert " --draft Qwen/Qwen3.5-2B --revision " in log[3] and " --draft R/train/a7-old6/final-ema --" in log[-1]
+    # each arm is trained and then replayed before the next begins: a machine the clock stops leaves whole arms
+    assert [log[i] for i in (5, 14)] == [
+        f"ieee draftkit train configs/train.flash3.yaml --arms {a} --rollouts R/rollouts "
+        "--eval-old R/rollouts-old --profiles configs/prompts.flash3.yaml --out R/train" for a in ("a1-lk", "a7-old6")]
+    # the kept checkpoints had their weights for both replays (the stub wants them) and are gone; the others stay
+    arm = R / "train/a1-lk"
+    assert " --draft R/train/a1-lk/ckpt-000004 --" in log[13] and not list(arm.glob("ckpt-*"))
+    assert all((R / f"train/{a}/{d}/model.safetensors").exists() for a in ("a1-lk", "a7-old6") for d in FINAL)
+    assert pilot("trainer2") == log[:1]  # the check that failed is tried again; nothing else is made twice
+    (R / "replay/a7-old6-ema-new/score.json").unlink()
+    (R / "train/a1-lk/result.json").unlink()  # an arm that did not end is trained again, alone
+    assert pilot("trainer2") == [log[0], log[5], log[-1]] and not list(arm.glob("ckpt-*"))
+    # a pilot that died among the kept checkpoints. 000002: its delete did not end, the weights gone and both replays
+    # there. 000004: one replay to go; while that one leaves no score.json or fails, the weights stay
+    (arm / "ckpt-000002").mkdir()
+    (arm / "ckpt-000004").mkdir()
+    (arm / "ckpt-000004/model.safetensors").touch()
+    (R / "replay/a1-lk-000004-new/score.json").unlink()
+    monkeypatch.setenv("FAIL", "a1-lk-000004-new")
+    for code in ("0", "1"):
+        monkeypatch.setenv("EXIT", code)
+        assert bool(run(w, "pilot.sh", "trainer2").returncode) == (code == "1")
+        assert [p.name for p in arm.glob("ckpt-*/*")] == ["model.safetensors"] and not (arm / "ckpt-000002").exists()
+    monkeypatch.delenv("FAIL")
+    assert pilot("trainer2") == [log[0], log[13]] and not list(arm.glob("ckpt-*"))
+    assert all((R / f"train/{a}/{d}/model.safetensors").exists() for a in ("a1-lk", "a7-old6") for d in FINAL)
+    monkeypatch.delenv("ARMS")
+    assert [x.split(" --out ")[0] for x in pilot("trainer")] == [
+        " draftkit replay --draft Qwen/Qwen3.5-0.8B --revision " + log[1].split(" --revision ")[1].split()[0],
+        " draftkit train configs/train.yaml --sweep pilot", " draftkit replay --draft R/train/mix/ckpt-000001"]
+
+
+def test_gate_grad_off_the_trainer(tmp_path):
+    """infra/gate_grad.py where it cannot run: the comparison on made-up gradients, the groups it reads on the stock
+    draft's own parameter names, and its refusal without CUDA."""
+    torch, transformers = pytest.importorskip("torch"), pytest.importorskip("transformers")
+    import yaml
+    from huggingface_hub import try_to_load_from_cache
+    spec = importlib.util.spec_from_file_location("gate_grad", ROOT / "infra/gate_grad.py")
+    gg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gg)
+
+    # two layers, (1, 1, 1) and (2, 2, 2) in every group; b is a but for A_log, its negative, and layer 1 of dt_bias,
+    # twice a's: (1, 1, 1, 2, 2, 2) against (1, 1, 1, 4, 4, 4)
+    a = {f"model.layers.{i}.{g}": torch.full((3,), i + 1.0) for i in range(2) for g in gg.GATES + gg.OTHERS}
+    b = {n: -t if "A_log" in n else 2 * t if n == "model.layers.1.linear_attn.dt_bias" else t for n, t in a.items()}
+    res = gg.compare(a, b)
+    same = {"tensors": 2, "rel_l2": 0, "cosine": 1, "worst_rel_l2": 0}
+    assert res["linear_attn.A_log"] == pytest.approx(
+        {"gate": True, **same, "rel_l2": 2, "cosine": -1, "worst_rel_l2": 2})
+    assert res["linear_attn.dt_bias"] == pytest.approx(
+        {"gate": True, **same, "rel_l2": (12 / 51) ** 0.5, "cosine": 27 / (15 * 51) ** 0.5, "worst_rel_l2": 0.5})
+    assert res["linear_attn.in_proj_a.weight"] == pytest.approx({"gate": True, **same})
+    assert res["mlp.down_proj.weight"] == pytest.approx({"gate": False, **same})
+
+    if not torch.cuda.is_available():
+        with pytest.raises(SystemExit, match="needs CUDA"):
+            gg.main(["configs/train.flash3.yaml", "--rollouts", str(tmp_path), "--out", str(tmp_path / "gate.json")])
+
+    cfg = yaml.safe_load((ROOT / "configs/train.yaml").read_text())
+    path = try_to_load_from_cache(cfg["model"], "config.json", revision=cfg["revision"])
+    if not isinstance(path, str):
+        pytest.skip("the stock draft's config is not in the Hugging Face cache")
+    with torch.device("meta"):  # its parameters' names and shapes, without its weights
+        model = transformers.Qwen3_5ForCausalLM(transformers.AutoConfig.from_pretrained(path).text_config)
+    gates = {n for n, _ in model.named_parameters() if gg.group(n) in gg.GATES}
+    # the gates act per value head: they are the mixers' parameters with a row for each, four in each linear layer
+    assert gates == {n for n, p in model.named_parameters()
+                     if ".linear_attn." in n and p.shape[0] == model.config.linear_num_value_heads}
+    assert len(gates) == 4 * model.config.layer_types.count("linear_attention") == 72
+    assert all(sum(gg.group(n) == g for n, _ in model.named_parameters()) >= 18 for g in gg.OTHERS)

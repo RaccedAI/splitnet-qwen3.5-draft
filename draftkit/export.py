@@ -3,6 +3,13 @@
 The checkpoint is saved with the target's tokenizer files, so that no tool tokenizes text for the draft with the
 0.8B's pre-tokenizer. The quantisation check is llama-perplexity --kl-divergence of each against bf16 on eval text;
 its "same top p" is the top-token agreement G4 asks for.
+
+With calib (train rollouts) the Q4_K_M file is made the way the file the mesh loads today was: with an importance
+matrix, here of text the target wrote, and with that file's mix of precisions, which infra/q4-mesh.types spells out
+for the pinned converter's tensor names: the recurrent layers' decay and write weights in float32, their projections
+at 6 bits, half of their outputs at 8, the attention layers' keys and outputs at 5. On run flash-3's test set a
+Q4_K_M with a matrix alone yields 0.24% fewer tokens per pass than today's file of the same weights, and this one
+0.24% more (reports/flash-3/plan.md, section 6).
 """
 import json
 import re
@@ -11,10 +18,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
+
 from . import shards, vocab
 from .render import Renderer
 
 TOKENIZER_FILES = ["tokenizer.json", "tokenizer_config.json", "chat_template.jinja"]
+MIX = Path("infra/q4-mesh.types")
+MIX_TENSORS = 59  # the tensors it changes at the pinned model and tag: 18 + 18 + 9 recurrent, 14 attention
 
 
 def sh(cmd, **kw):
@@ -48,7 +59,21 @@ def eval_text(rollouts, model_dir, n_tokens, path):
     path.write_text("\n\n".join(parts))
 
 
-def export(checkpoint, out, llama_cpp, target_dir, target_gguf=None, rollouts=None, kl_tokens=10000):
+def calib_text(rollouts, model_dir, n_tokens, path):
+    """Train rollouts as the draft reads them, prompt and reply with their special tokens: a random draw of about
+    n_tokens."""
+    ren, parts, n = Renderer(model_dir), [], 0
+    rows = shards.load(shards.paths(rollouts, ["train"]), columns=["prompt_ids", "gen_ids"])
+    for i in np.random.default_rng(0).permutation(len(rows)):
+        parts.append(ren.decode([*rows[i]["prompt_ids"], *rows[i]["gen_ids"]]))
+        n += len(rows[i]["prompt_ids"]) + len(rows[i]["gen_ids"])
+        if n >= n_tokens:
+            break
+    path.write_text("\n".join(parts))
+
+
+def export(checkpoint, out, llama_cpp, target_dir, target_gguf=None, rollouts=None, kl_tokens=10000, calib=None,
+           calib_tokens=400_000):
     out = Path(out)
     hf = out / "hf"
     shutil.copytree(Path(checkpoint).resolve(), hf, dirs_exist_ok=True)
@@ -58,9 +83,22 @@ def export(checkpoint, out, llama_cpp, target_dir, target_gguf=None, rollouts=No
     if not bf16.exists():  # the text model has no MTP block, and a draft needs none
         sh([sys.executable, Path(llama_cpp) / "convert_hf_to_gguf.py", hf, "--outtype", "bf16", "--outfile", bf16,
             "--no-mtp"])
+    mix = []
+    if calib:
+        matrix = out / "imatrix.gguf"
+        if not matrix.exists():
+            calib_text(calib, target_dir, calib_tokens, out / "calib.txt")
+            sh([tool(llama_cpp, "llama-imatrix"), "-m", bf16, "-f", out / "calib.txt", "-o", matrix, "--parse-special",
+                "-c", "512", "-ngl", "99"], capture_output=True)
+        mix = ["--imatrix", matrix, "--tensor-type-file", MIX]
     for q in ("Q8_0", "Q4_K_M"):
         if not (out / f"draft-{q}.gguf").exists():
-            sh([tool(llama_cpp, "llama-quantize"), bf16, out / f"draft-{q}.gguf", q])
+            r = sh([tool(llama_cpp, "llama-quantize"), *(mix if q == "Q4_K_M" else []), bf16, out / f"draft-{q}.gguf",
+                    q], capture_output=True, text=True)
+            n = (r.stdout + r.stderr).count("applying manual override")
+            if q == "Q4_K_M" and mix and n != MIX_TENSORS:  # a converter that names its tensors otherwise
+                (out / f"draft-{q}.gguf").unlink()
+                raise SystemExit(f"{MIX} changed the precision of {n} tensors, not {MIX_TENSORS}: no Q4_K_M was kept")
 
     check = {"vocab": vocab.compare(target_gguf, bf16) if target_gguf else None}
     if rollouts:

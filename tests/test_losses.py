@@ -82,3 +82,21 @@ def test_served_loss_is_taken_on_what_the_sampler_draws_from():
     far = (t * 0 - 30).bfloat16().requires_grad_()  # every logit tied and none of the teacher's candidates drawn
     served_loss(far, ids, lp, temp, top_p, top_k, 3.0).backward()
     assert torch.isfinite(far.grad.float()).all()
+
+
+def test_the_top_token_cross_entropy_takes_its_weight_from_the_mix():
+    t, ids, lp = teacher(n=24)
+    s = (t + torch.randn(t.shape, generator=torch.Generator().manual_seed(1))).requires_grad_()
+    temp, top_p = torch.tensor([1.0, 0.7, 0.0]).repeat(8), torch.tensor([0.95, 0.8, 1.0]).repeat(8)
+    args = (ids, lp, temp, top_p, torch.full((24,), 20.0))
+    ce = torch.nn.functional.cross_entropy(s, ids[:, 0]).item()  # at temperature 1, whatever the row's sampler
+    for eta in (0.0, 3.0, 50.0):
+        mix = served_loss(s, *args, eta)
+        assert torch.equal(served_loss(s, *args, eta=eta, w_ce=0.0), mix)  # no weight: the loss as it was
+        got = served_loss(s, *args, eta=eta, w_ce=0.1)
+        assert got.item() == pytest.approx(0.9 * mix.item() + 0.1 * ce, abs=1e-5)
+    got.backward()
+    assert torch.isfinite(s.grad).all() and s.grad.abs().sum() > 0
+    far = (t * 0 - 30).bfloat16().requires_grad_()
+    served_loss(far, *args, eta=50.0, w_ce=0.1).backward()
+    assert torch.isfinite(far.grad.float()).all()

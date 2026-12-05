@@ -1,0 +1,6 @@
+attn_qkv_gate=q6_k
+ssm_beta_alpha=f32
+blk\.(0|1|5|9|13|17|20|21|22)\.ssm_out=q8_0
+attn_k\.weight=q5_k
+attn_output=q5_k
+blk\.(11|23)\.attn_q\.weight=q6_k

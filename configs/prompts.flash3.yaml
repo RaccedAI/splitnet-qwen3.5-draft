@@ -1,0 +1,116 @@
+# The prompt manifest of run flash-3: draftkit prompts build configs/prompts.flash3.yaml
+#   --out runs/flash-3/manifest/prompts.jsonl. Shares are of the train set. Revisions, licences and gating were read
+# from the Hub on 2026-12-03 (reports/flash-3/data-sources.md). The six sources of flash-1 keep 30% and stay out of eval
+# (their eval is flash-1's); the new ones have 2.5% to 8% each, the non-English share is spread evenly over 12
+# languages. Keys beyond configs/prompts.yaml: data_files (pinned shards), where/where_not with a list (any of),
+# stratify (round robin over a column's values), multi_turn (share that keeps the 2nd or 3rd user turn), tools (the
+# tool list, rendered into the system message), eval: false, test, exclude, dedup.
+seed: 20261203
+train: 100000             # prompts; a run's token budget cuts the list short (20M tokens is about 40k at 520 a rollout)
+eval: 480                 # prompts of the new train sources that training never sees
+test: 320                 # prompts of all train sources, for the final figure only
+transfer: 150             # prompts of the transfer source, which training never sees at all
+transfer_source: wikitablequestions
+max_prompt_tokens: 3000   # a slot has 4,096 positions: the prompt plus up to 1,024 written tokens must fit
+exclude: {manifest: runs/flash-1/manifest/prompts.jsonl, train_lines: 4000}  # flash-1's recorded part
+dedup: true
+
+sources:
+  # flash-1's six, 30%
+  - {name: ultrachat, share: 0.07, eval: false, repo: HuggingFaceH4/ultrachat_200k, revision: 8049631c405ae6576f93f445c6b8166f76f5505a,
+     split: train_sft, licence: MIT, messages: messages}
+  - {name: oasst2, share: 0.05, eval: false, repo: OpenAssistant/oasst2, revision: 179dd21fc55192153d94adb0e0ce8f69e222bf75,
+     split: train, licence: Apache-2.0, where: {role: prompter, parent_id: null}, user: "{text}"}
+  - {name: dolly, share: 0.03, eval: false, repo: databricks/databricks-dolly-15k, revision: bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a,
+     split: train, licence: CC-BY-SA-3.0, user: ["{context}\n\n{instruction}", "{instruction}"]}
+  - {name: magicoder, share: 0.07, eval: false, repo: ise-uiuc/Magicoder-OSS-Instruct-75K, revision: 5f839b1f368a76b161028bb9edff055db34022b2,
+     split: train, licence: MIT, user: "{problem}"}
+  - {name: gsm8k, share: 0.05, eval: false, repo: openai/gsm8k, config: main, revision: 740312add88f781978c0658806c59bc2815b9866,
+     split: train, licence: MIT, user: "{question}"}
+  - {name: aya, share: 0.03, eval: false, repo: CohereLabs/aya_dataset, revision: f9ea04583f02a8f86404ff6c58bf75fe637df8a2,
+     split: train, licence: Apache-2.0, where_not: {language: English}, user: "{inputs}"}
+
+  # real user traffic, 24%: WildChat, English and 12 languages in three groups of four (6% each, 1.5% a language)
+  - &wildchat {name: wildchat_en, share: 0.06, repo: allenai/WildChat-1M, revision: 7d6490e462285cf85d91eabea0f9a954fbddcd1f,
+     split: train, licence: ODC-BY-1.0, messages: conversation, multi_turn: 0.3,
+     where: {toxic: false, redacted: false, language: English},
+     data_files: [data/train-00000-of-00014.parquet, data/train-00001-of-00014.parquet, data/train-00002-of-00014.parquet,
+                  data/train-00003-of-00014.parquet, data/train-00004-of-00014.parquet, data/train-00005-of-00014.parquet,
+                  data/train-00006-of-00014.parquet, data/train-00007-of-00014.parquet, data/train-00008-of-00014.parquet,
+                  data/train-00009-of-00014.parquet, data/train-00010-of-00014.parquet, data/train-00011-of-00014.parquet,
+                  data/train-00012-of-00014.parquet, data/train-00013-of-00014.parquet]}
+  - {<<: *wildchat, name: wildchat_east, share: 0.06, stratify: language,
+     where: {toxic: false, redacted: false, language: [Chinese, Japanese, Korean, Vietnamese]}}
+  - {<<: *wildchat, name: wildchat_west, share: 0.06, stratify: language,
+     where: {toxic: false, redacted: false, language: [Spanish, French, Portuguese, Italian]}}
+  - {<<: *wildchat, name: wildchat_mid, share: 0.06, stratify: language,
+     where: {toxic: false, redacted: false, language: [Russian, German, Arabic, Turkish]}}
+
+  # tool calling, 5%: the tool list goes into the system message as the chat template writes it
+  - {name: nemotron_tool, share: 0.05, repo: nvidia/Nemotron-Post-Training-Dataset-v1, revision: 74e23eb6f830fef4a9e96a92f6f6262214cbb9a8,
+     split: train, licence: CC-BY-4.0, messages: messages, tools: metadata.tools,
+     data_files: [data/tool-00000-of-00013.parquet, data/tool-00006-of-00013.parquet, data/tool-00012-of-00013.parquet]}
+  # science and other domains, 4.5%
+  - {name: nemotron_stem, share: 0.045, repo: nvidia/Nemotron-Post-Training-Dataset-v1, revision: 74e23eb6f830fef4a9e96a92f6f6262214cbb9a8,
+     split: train, licence: CC-BY-4.0, messages: messages,
+     data_files: [data/stem-00000-of-00660.parquet, data/stem-00220-of-00660.parquet, data/stem-00440-of-00660.parquet,
+                  data/stem-00659-of-00660.parquet]}
+
+  # code beyond Python OSS-instruct, 7.5%: many languages, tracing, editing; SQL
+  - {name: agentinstruct_code, share: 0.045, repo: microsoft/orca-agentinstruct-1M-v1, revision: 86d609183249ff8037eae33d76ebca3af9390ea8,
+     split: train, licence: CDLA-Permissive-2.0, messages: messages,
+     data_files: [data/code_-00000-of-00002.parquet, data/code_-00001-of-00002.parquet]}
+  - {name: text_to_sql, share: 0.03, repo: gretelai/synthetic_text_to_sql, revision: 740ab236e64503fba51be1101df7a1be83bf455d,
+     split: train, licence: Apache-2.0, data_files: [synthetic_text_to_sql_train.snappy.parquet], stratify: sql_complexity,
+     user: "{instruction}\n\n```sql\n{sql_context}\n```\n\n{sql_prompt}",
+     instructions: ["Write the SQL query for the request below, given this schema and data.",
+                    "Here is a database. Write a SQL query that answers the question, and explain it briefly.",
+                    "Using these tables, write SQL for the following.", "Translate the question into SQL for this database."]}
+
+  # maths and reasoning, 7.5%: competition maths, stratified over its sources (no gsm8k, no orca_math); logic puzzles
+  - {name: numinamath, share: 0.05, repo: AI-MO/NuminaMath-CoT, revision: 9d8d210c9f6a36c8f3cd84045668c9b7800ef517,
+     split: train, licence: Apache-2.0, data_files: [data/train-00000-of-00005.parquet], stratify: source,
+     where_not: {source: [gsm8k, orca_math]}, user: "{problem}"}
+  - {name: agentinstruct_logic, share: 0.025, repo: microsoft/orca-agentinstruct-1M-v1, revision: 86d609183249ff8037eae33d76ebca3af9390ea8,
+     split: train, licence: CDLA-Permissive-2.0, messages: messages,
+     data_files: [data/brain_teaser-00000-of-00001.parquet, data/analytical_reasoning-00000-of-00001.parquet]}
+
+  # long inputs, 8%: reading comprehension and RAG over a supplied text, summarising bills
+  - {name: agentinstruct_rc, share: 0.03, repo: microsoft/orca-agentinstruct-1M-v1, revision: 86d609183249ff8037eae33d76ebca3af9390ea8,
+     split: train, licence: CDLA-Permissive-2.0, messages: messages, data_files: [data/rc-00000-of-00001.parquet]}
+  - {name: rag12000, share: 0.025, repo: neural-bridge/rag-dataset-12000, revision: 586c0d0ddeb022fccd909c7b415cc2ca8660baa4,
+     split: train, licence: Apache-2.0, data_files: [data/train-00000-of-00001-9df3a936e1f63191.parquet],
+     user: "{instruction}\n\n{context}\n\nQuestion: {question}",
+     instructions: ["Answer the question using only the document below.", "Read the following text, then answer the question at the end.",
+                    "Use this context to answer the question. Say so if the context does not contain the answer."]}
+  - {name: billsum, share: 0.025, repo: FiscalNote/billsum, revision: 3d8510441c06a3d9dfb32eb0d7f80151730bcc4f,
+     split: train, licence: CC0-1.0, data_files: [data/train-00000-of-00001.parquet], user: "{instruction}\n\n{text}",
+     instructions: ["Summarise this bill in plain language.", "What does this bill do? Summarise its main provisions.",
+                    "Write a short summary of this legislation for a general reader.", "List the main provisions of this bill, one line each."]}
+
+  # system prompts, personas, constraints, creative writing, rewriting, 13.5%
+  - {name: systemchats, share: 0.03, repo: HuggingFaceTB/smoltalk, revision: 5feaf2fd3ffca7c237fc38d1861bc30365d48ffa,
+     split: train, licence: Apache-2.0, messages: messages, multi_turn: 0.3,
+     data_files: [data/systemchats-30k/train-00000-of-00001.parquet]}
+  - {name: smol_constraints, share: 0.025, repo: HuggingFaceTB/smoltalk, revision: 5feaf2fd3ffca7c237fc38d1861bc30365d48ffa,
+     split: train, licence: Apache-2.0, messages: messages, data_files: [data/smol-constraints/train-00000-of-00001.parquet]}
+  - {name: smol_rewrite, share: 0.025, repo: HuggingFaceTB/smoltalk, revision: 5feaf2fd3ffca7c237fc38d1861bc30365d48ffa,
+     split: train, licence: Apache-2.0, messages: messages, data_files: [data/smol-rewrite/train-00000-of-00001.parquet]}
+  - {name: agentinstruct_creative, share: 0.03, repo: microsoft/orca-agentinstruct-1M-v1, revision: 86d609183249ff8037eae33d76ebca3af9390ea8,
+     split: train, licence: CDLA-Permissive-2.0, messages: messages, data_files: [data/creative_content-00000-of-00001.parquet]}
+  - {name: agentinstruct_edit, share: 0.025, repo: microsoft/orca-agentinstruct-1M-v1, revision: 86d609183249ff8037eae33d76ebca3af9390ea8,
+     split: train, licence: CDLA-Permissive-2.0, messages: messages, data_files: [data/text_modification-00000-of-00001.parquet]}
+
+  # the transfer source: questions over a table given as JSON, a task no train source has
+  - {name: wikitablequestions, share: 0, repo: bentrevett/wikitablequestions, revision: 4e4db6979e08a2fd0f0f614befaf871cae9e7b1a,
+     split: train, licence: CC-BY-4.0, data_files: [data/train-00000-of-00001.parquet], user: "{instruction}\n\n{table}\n\n{question}",
+     instructions: ["Answer the question about this table (given as JSON).", "Here is a table as JSON. Answer the question below it.",
+                    "Use the table to answer the question; show how you got the answer."]}
+
+# Same sampler values and names as configs/prompts.yaml (replay and the trainer read them by name). eval: how many of
+# the 950 held-out prompts (eval + test + transfer) are written under it.
+profiles:
+  mesh-default:  {thinking: false, temperature: 1.0, top_p: 0.95, top_k: 20, train: 0.45, eval: all}
+  thinking:      {thinking: true,  temperature: 1.0, top_p: 0.95, top_k: 20, train: 0.35, eval: 360, efforts: [low, medium, xhigh]}
+  greedy:        {thinking: false, temperature: 0,   top_p: 1.0,  top_k: 20, train: 0.10, eval: all}
+  card-instruct: {thinking: false, temperature: 0.7, top_p: 0.80, top_k: 20, train: 0.10, eval: 360}

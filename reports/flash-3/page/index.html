@@ -1,0 +1,517 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+  /* One column to read top to bottom: the verdict, the plan's questions, then one section per question with its chart. */
+  .f3 { display: flex; flex-direction: column; gap: var(--cds-gap-xl); max-width: 1040px; margin: 0 auto; color: var(--color-fg); }
+  .f3-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .f3-lede { font-size: var(--cds-font-size-heading); line-height: 1.4; margin: 0; max-width: 66ch; text-wrap: pretty; }
+  .f3-meta { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
+  .f3-sec { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .f3-h { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; text-wrap: balance; }
+  .f3-p { margin: 0; max-width: 70ch; line-height: 1.5; }
+  .f3-note { margin: 0; max-width: 70ch; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.45; }
+  .f3-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .f3-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--cds-gap-md); }
+  .f3-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+  .f3-tile-k { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+  .f3-tile-v { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: 0; white-space: nowrap; }
+  .f3-tile-s { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; line-height: 1.4; }
+  .f3-row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: center; }
+  .f3-lab { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .f3-chart { position: relative; min-height: 160px; min-width: 0; }
+  .f3-chart svg { display: block; overflow: visible; }
+  .f3-chart text { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+  .f3-chart .f3-t-name { fill: var(--color-fg); }
+  .f3-chart .f3-grid { stroke: var(--cds-chart-grid); }
+  .f3-chart .f3-zero { stroke: var(--cds-chart-axis); }
+  .f3-chart .f3-ref { stroke: var(--cds-chart-reference); stroke-dasharray: 4 3; }
+  .f3-tip { position: absolute; pointer-events: none; z-index: 2; max-width: 260px; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); line-height: 1.4; }
+  .f3-tip-k { color: var(--cds-text-secondary); }
+  .f3-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; padding: 0; list-style: none; }
+  .f3-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+  .f3-scroll { overflow-x: auto; min-width: 0; }
+  .f3-table { border-collapse: collapse; width: 100%; min-width: 680px; font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+  .f3-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .f3-table td { padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .f3-table .f3-r { text-align: right; white-space: nowrap; }
+  .f3-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+  .f3-pill-holds { color: var(--color-ok); border-color: var(--color-ok); }
+  .f3-pill-fails { color: var(--color-bad); border-color: var(--color-bad); }
+  .f3-err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+</style>
+
+<div class="f3">
+  <header class="f3-sec" id="top">
+    <h1 class="f3-title">Flash-3 pilot outcome</h1>
+    <p class="f3-lede">Trained once over 22 million tokens of 24 kinds of text, the draft yields
+      <b class="f3-num" data-draw="v" data-source="final" data-field="gain" data-where="key=test">—</b>
+      more tokens per pass than the stock draft on text neither has seen. Exported the way today's mesh file was made, it is
+      <b class="f3-num" data-draw="v" data-source="final" data-field="q4" data-where="key=test">—</b>
+      above the file the mesh loads today.</p>
+    <p class="f3-meta">Run flash-3, 3 and 4 December 2026. A draft is scored by tokens per pass at 4 drafted tokens: the mean of
+      greedy text under rule G and the mesh's default sampler under rule A, against the stock Qwen3.5-0.8B on the same
+      rollouts. Brackets are 95% intervals from resampling rollouts. The final draft is
+      <span data-draw="v" data-fmt="text" data-source="final" data-field="name" data-where="key=test">—</span>, its averaged weights.</p>
+  </header>
+
+  <section class="f3-tiles" id="verdict" aria-label="Headline figures">
+    <div class="f3-tile" id="tile-test">
+      <p class="f3-tile-k">New test set, over the stock draft</p>
+      <p class="f3-tile-v" data-draw="v" data-source="final" data-field="gain" data-where="key=test">—</p>
+      <p class="f3-tile-s">95% interval <span class="f3-num" data-draw="v" data-source="final" data-field="gain_lo" data-where="key=test">—</span>
+        to <span class="f3-num" data-draw="v" data-source="final" data-field="gain_hi" data-where="key=test">—</span>.
+        Flash-2's checkpoint had <span class="f3-num" data-draw="v" data-source="files" data-field="like" data-where="key=lk-served.float32.test">—</span> here.</p>
+    </div>
+    <div class="f3-tile" id="tile-old">
+      <p class="f3-tile-k">Flash-1's eval and transfer sets</p>
+      <p class="f3-tile-v"><span data-draw="v" data-source="final" data-field="gain" data-where="key=old_eval">—</span></p>
+      <p class="f3-tile-s">on eval and <span class="f3-num" data-draw="v" data-source="final" data-field="gain" data-where="key=old_transfer">—</span>
+        on transfer. The gate asks for +10% and +5%.</p>
+    </div>
+    <div class="f3-tile" id="tile-file">
+      <p class="f3-tile-k">As a 4-bit file, over today's file</p>
+      <p class="f3-tile-v" data-draw="v" data-source="final" data-field="q4" data-where="key=test">—</p>
+      <p class="f3-tile-s">on the new test set. As a Q8_0 file:
+        <span class="f3-num" data-draw="v" data-source="final" data-field="q8" data-where="key=test">—</span>.</p>
+    </div>
+    <div class="f3-tile" id="tile-think">
+      <p class="f3-tile-k">Thinking text, rule C and the draft together</p>
+      <p class="f3-tile-v" data-draw="v" data-source="final" data-field="together_thinking" data-where="key=test">—</p>
+      <p class="f3-tile-s">against rule A with the stock draft, which is the mesh today. The draft alone, under rule A:
+        <span class="f3-num" data-draw="v" data-source="final" data-field="thinking" data-where="key=test">—</span>.</p>
+    </div>
+  </section>
+
+  <section class="f3-sec" id="questions">
+    <h2 class="f3-h">The plan's questions</h2>
+    <div class="f3-scroll">
+      <table class="f3-table" data-source="questions" data-row-key="key">
+        <thead><tr>
+          <th data-field="question">Question</th><th data-field="read_on">Read on</th><th data-field="asks">It holds if</th>
+          <th class="f3-r" data-field="value">Measured</th><th class="f3-r" data-field="lo">from</th><th class="f3-r" data-field="hi">to</th>
+          <th data-field="verdict">Verdict</th>
+        </tr></thead>
+        <tbody data-draw="questions"></tbody>
+      </table>
+    </div>
+    <p class="f3-note">Breadth and depth are differences between two trained drafts, in percent of tokens per pass. Depth is that
+      difference divided by the doublings between the two sizes. The shipping row is the share of the float32 gain that the 4-bit
+      file keeps, file against file of the same kind.</p>
+  </section>
+
+  <section class="f3-sec" id="arms">
+    <h2 class="f3-h">Eight arms, each against the stock draft</h2>
+    <p class="f3-p">Every arm ran one pass at 4,500 loss positions a step and was scored at its last step on rollouts that
+      chose nothing. T is the tokens the six old kinds have in all, 7.9 million.</p>
+    <div class="f3-row">
+      <label class="f3-lab" for="f3-reading">Read on</label>
+      <select class="dash-select f3-sel" id="f3-reading" data-redraw="arms settled">
+        <option value="test">New test set</option>
+        <option value="new_eval">New eval, checking half</option>
+        <option value="new_transfer">New transfer set</option>
+        <option value="old_eval">Flash-1's eval, checking half</option>
+        <option value="old_transfer">Flash-1's transfer set</option>
+      </select>
+      <label class="f3-lab" for="f3-measure">Measure</label>
+      <select class="dash-select f3-sel" id="f3-measure" data-redraw="arms">
+        <option value="gain">Rules G and A</option>
+        <option value="thinking">Thinking text, rule A</option>
+        <option value="c_default">Default sampler, rule C at best temperatures</option>
+        <option value="c_thinking">Thinking text, rule C at best temperatures</option>
+      </select>
+    </div>
+    <div class="f3-chart dash-skeleton" id="chart-arms" data-draw="arms" data-source="arms"></div>
+    <p class="f3-note">Dots are the averaged weights; the line through each is its 95% interval. The dashed line is arm 1, the reference.</p>
+
+    <h3 class="f3-h" id="settled-h">What each arm settled</h3>
+    <div class="f3-scroll">
+      <table class="f3-table" data-source="pairs" data-row-key="key">
+        <thead><tr>
+          <th data-field="title">One trained draft over another</th>
+          <th class="f3-r" data-field="gain">Rules G and A</th><th class="f3-r" data-field="gain_lo">from</th><th class="f3-r" data-field="gain_hi">to</th>
+          <th class="f3-r" data-field="thinking">Thinking text, rule A</th>
+          <th class="f3-r" data-field="c_default">Default sampler, rule C</th>
+        </tr></thead>
+        <tbody data-draw="settled"></tbody>
+      </table>
+    </div>
+    <p class="f3-note">On the set chosen above. Two runs of one recipe differ by about 0.1%, so the loss, the rate and the
+      average of the weights moved nothing; leaving thinking text out moved thinking text and little else. The tvd-ce arm
+      read half the tokens, and it is behind by what half the tokens cost: at equal tokens it is level.</p>
+
+    <h3 class="f3-h" id="paths-h">Each arm across its pass</h3>
+    <div class="f3-row">
+      <label class="f3-lab" for="f3-path">Selection rollouts</label>
+      <select class="dash-select f3-sel" id="f3-path" data-redraw="paths">
+        <option value="new">New eval, selecting half</option>
+        <option value="old">Flash-1's 800 selection rollouts</option>
+        <option value="thinking">Thinking text</option>
+      </select>
+    </div>
+    <div class="f3-chart dash-skeleton" id="chart-paths" data-draw="paths" data-source="paths"></div>
+    <p class="f3-note">Averaged weights at eleven checkpoints, over the stock draft, by train tokens read so far. These rollouts
+      are the ones a checkpoint is read on during training; no arm was chosen on them but the final one.</p>
+  </section>
+
+  <section class="f3-sec" id="breadth">
+    <h2 class="f3-h">Breadth: all 24 kinds against the old six, at equal tokens</h2>
+    <p class="f3-p">Arm 8 drew 7.9 million tokens from all 24 kinds and arm 7 read the same number from the six kinds of
+      the first pilot. On the new eval arm 8 is
+      <b class="f3-num" data-draw="v" data-source="pairs" data-field="gain" data-where="key=breadth.new_eval">—</b> ahead
+      (<span class="f3-num" data-draw="v" data-source="pairs" data-field="gain_lo" data-where="key=breadth.new_eval">—</span> to
+      <span class="f3-num" data-draw="v" data-source="pairs" data-field="gain_hi" data-where="key=breadth.new_eval">—</span>), on the new test set
+      <b class="f3-num" data-draw="v" data-source="pairs" data-field="gain" data-where="key=breadth.test">—</b>, and on flash-1's
+      eval, which is all old kinds,
+      <b class="f3-num" data-draw="v" data-source="pairs" data-field="gain" data-where="key=breadth.old_eval">—</b>.</p>
+    <ul class="f3-legend" aria-label="Series">
+      <li><span class="f3-key" data-draw="key" data-i="0"></span>Arm 7, the old six</li>
+      <li><span class="f3-key" data-draw="key" data-i="1"></span>Arm 8, all 24 kinds</li>
+    </ul>
+    <div class="f3-chart dash-skeleton" id="chart-kinds" data-draw="kinds" data-source="kinds"></div>
+    <p class="f3-note">By kind of text, on the new test set and the checking half of the new eval together, over the stock
+      draft. The 18 new kinds come first, ordered by how far arm 8 leads; the six old kinds follow.</p>
+  </section>
+
+  <section class="f3-sec" id="depth">
+    <h2 class="f3-h">Depth: what more tokens of the same mix add</h2>
+    <p class="f3-p">Arm 1 read every token, 22.2 million, and arm 8 read 7.9 million of the same mix, each on a whole
+      schedule of its own. On the new test set arm 1 is
+      <b class="f3-num" data-draw="v" data-source="pairs" data-field="gain" data-where="key=depth.test">—</b> ahead
+      (<span class="f3-num" data-draw="v" data-source="pairs" data-field="gain_lo" data-where="key=depth.test">—</span> to
+      <span class="f3-num" data-draw="v" data-source="pairs" data-field="gain_hi" data-where="key=depth.test">—</span>), which is
+      <b class="f3-num" data-draw="v" data-fmt="pts" data-source="questions" data-field="value" data-where="key=depth">—</b>
+      a doubling. The plan asked for more than half a point before recording more.</p>
+    <div class="f3-row">
+      <label class="f3-lab" for="f3-curve">Read on</label>
+      <select class="dash-select f3-sel" id="f3-curve" data-redraw="curve">
+        <option value="test">New test set</option>
+        <option value="new_eval">New eval, checking half</option>
+        <option value="old_eval">Flash-1's eval, checking half</option>
+        <option value="old_transfer">Flash-1's transfer set</option>
+      </select>
+    </div>
+    <div class="f3-chart dash-skeleton" id="chart-curve" data-draw="curve" data-source="curve arms"></div>
+    <p class="f3-note">Arm 1's averaged weights at each checkpoint of its single pass, by train tokens read so far (a log
+      scale), with arms 7 and 8 at their ends. Its rate falls along the pass, so the points share one schedule and are not
+      sizes of data trained to the end. On flash-1's sets the grey line is flash-2: four sizes of flash-1's data, 952 steps each.</p>
+  </section>
+
+  <section class="f3-sec" id="ships">
+    <h2 class="f3-h">What ships: the draft as a file, against the file the mesh loads today</h2>
+    <p class="f3-p">The mesh loads a 4-bit file, and four bits cost about as much as training gains. File against file of the
+      same kind, the final draft keeps
+      <b class="f3-num" data-draw="v" data-source="final" data-field="like_q4" data-where="key=test">—</b> over the stock draft
+      as the kit's 4-bit export, where its float32 weights have
+      <span class="f3-num" data-draw="v" data-source="final" data-field="gain" data-where="key=test">—</span>.
+      Against today's file that export is
+      <b class="f3-num" data-draw="v" data-source="final" data-field="q4" data-where="key=test">—</b> ahead on the new test set,
+      <span class="f3-num" data-draw="v" data-source="final" data-field="q4" data-where="key=old_eval">—</span> on flash-1's eval and
+      <span class="f3-num" data-draw="v" data-source="final" data-field="q4" data-where="key=old_transfer">—</span> on its transfer set.</p>
+    <div class="f3-row">
+      <label class="f3-lab" for="f3-files">Read on</label>
+      <select class="dash-select f3-sel" id="f3-files" data-redraw="files">
+        <option value="test">New test set</option>
+        <option value="old_eval">Flash-1's eval, checking half</option>
+        <option value="old_transfer">Flash-1's transfer set</option>
+      </select>
+    </div>
+    <ul class="f3-legend" aria-label="Series">
+      <li><span class="f3-key" data-draw="key" data-i="0"></span>Stock draft</li>
+      <li><span class="f3-key" data-draw="key" data-i="1"></span>Flash-2's checkpoint</li>
+      <li><span class="f3-key" data-draw="key" data-i="2"></span>Flash-3's final draft</li>
+    </ul>
+    <div class="f3-chart dash-skeleton" id="chart-files" data-draw="files" data-source="files"></div>
+    <p class="f3-note">Tokens per pass over bartowski's Q4_K_M of the stock draft, the file the mesh loads today, each file run
+      through llama.cpp at the mesh's pinned tag. Float32 is the weights in PyTorch.</p>
+    <p class="f3-p">On the ring flash-1 measured, a round of 4 drafted tokens with today's file projects to
+      <b class="f3-num" data-draw="v" data-fmt="x" data-source="ring" data-field="speed" data-where="key=today.test">—</b>
+      the no-draft speed on the new test set, and with the final draft's 4-bit file to
+      <b class="f3-num" data-draw="v" data-fmt="x" data-source="ring" data-field="speed" data-where="key=final-q4.test">—</b>.
+      The gate asks for 1.2×.</p>
+  </section>
+
+  <section class="f3-sec" id="rule">
+    <h2 class="f3-h">The acceptance rule and the draft add up</h2>
+    <p class="f3-p">Rule C lets the draft sample at a temperature of its own. With each draft at its best temperature, the
+      final draft and rule C together yield
+      <b class="f3-num" data-draw="v" data-source="final" data-field="together_default" data-where="key=test">—</b> more tokens
+      per pass than today's mesh on the default sampler and
+      <b class="f3-num" data-draw="v" data-source="final" data-field="together_thinking" data-where="key=test">—</b> more on
+      thinking text.</p>
+    <ul class="f3-legend" aria-label="Series">
+      <li><span class="f3-key" data-draw="key" data-i="0"></span>The rule alone, stock draft</li>
+      <li><span class="f3-key" data-draw="key" data-i="1"></span>The draft alone, rule A</li>
+      <li><span class="f3-key" data-draw="key" data-i="2"></span>Rule C and the draft</li>
+    </ul>
+    <div class="f3-chart dash-skeleton" id="chart-rule" data-draw="rule" data-source="final"></div>
+    <p class="f3-note">Against rule A with the stock draft, on the new test set and on flash-1's sets. The draft's temperature
+      is chosen on the selection rollouts and read on the others.</p>
+  </section>
+
+  <section class="f3-sec" id="larger">
+    <h2 class="f3-h">A larger draft, untrained</h2>
+    <p class="f3-p">The stock Qwen3.5-2B, with no training, yields
+      <b class="f3-num" data-draw="v" data-source="pairs" data-field="gain" data-where="key=2b.test">—</b> more tokens per pass
+      than the stock 0.8B on the new test set
+      (<span class="f3-num" data-draw="v" data-source="pairs" data-field="gain_lo" data-where="key=2b.test">—</span> to
+      <span class="f3-num" data-draw="v" data-source="pairs" data-field="gain_hi" data-where="key=2b.test">—</span>) and
+      <b class="f3-num" data-draw="v" data-source="pairs" data-field="gain" data-where="key=2b.old_eval">—</b> on flash-1's eval.
+      Its step on the head's card has not been timed, and a draft step is paid four times a round.</p>
+  </section>
+
+  <section class="f3-sec" id="run">
+    <h2 class="f3-h">The run: what was recorded, on what, for how much</h2>
+    <p class="f3-p">The target wrote
+      <b class="f3-num" data-draw="v" data-fmt="m" data-source="recording" data-field="train_tokens" data-where="key=total.all">—</b>
+      train tokens in
+      <span class="f3-num" data-draw="v" data-fmt="num" data-source="recording" data-field="train_rollouts" data-where="key=total.all">—</span>
+      rollouts over 24 kinds of text from 14 public sets, each with its top 40 log-probabilities, and
+      <span class="f3-num" data-draw="v" data-fmt="num" data-source="recording" data-field="held_rollouts" data-where="key=total.all">—</span>
+      held-out rollouts. The rented machines cost
+      <b class="f3-num" data-draw="v" data-fmt="usd" data-source="machines" data-field="by_credit" data-where="key=all">—</b>:
+      the teacher's hours at its price, and for the trainers what the account's credit fell by,
+      <span class="f3-num" data-draw="v" data-fmt="usd" data-source="machines" data-field="trainers_by_credit" data-where="key=all">—</span>.</p>
+    <div class="f3-chart dash-skeleton" id="chart-rec" data-draw="rec" data-source="recording"></div>
+    <p class="f3-note">Train tokens by kind of text. The six kinds of the first pilot are marked; their share of the new
+      recording, with flash-1's 2.1 million tokens, is what arms 6 to 8 call T.</p>
+    <div class="f3-scroll">
+      <table class="f3-table" data-source="machines" data-row-key="key">
+        <thead><tr>
+          <th data-field="role">Machine</th><th data-field="gpu">Cards</th><th data-field="where">Where</th>
+          <th class="f3-r" data-field="hours">Hours</th><th class="f3-r" data-field="dph">$ an hour</th><th class="f3-r" data-field="usd">Cost</th>
+          <th data-field="note">Note</th>
+        </tr></thead>
+        <tbody data-draw="machines"></tbody>
+      </table>
+    </div>
+    <p class="f3-note">Each row is a machine's hours at its price. By the account's credit the trainers cost a little less
+      than their rows add up to: the machine that never started was billed little or nothing.</p>
+  </section>
+</div>
+
+<script>
+  // a signed figure to two places; one that rounds to zero has no sign
+  const sgn = (x) => { const r = Math.abs(x).toFixed(2); return (r === '0.00' ? '' : x < 0 ? '−' : '+') + r; };
+  const F = {
+    pct: (x) => sgn(x) + '%',
+    pts: (x) => sgn(x) + ' points',
+    share: (x) => Math.round(x) + '%',
+    x: (x) => x.toFixed(2) + '×',
+    m: (x) => (x / 1e6).toFixed(1) + 'M',
+    num: (x) => d3.format(',')(x),
+    usd: (x) => '$' + x.toFixed(2),
+    h: (x) => x.toFixed(1),
+    text: (x) => String(x),
+  };
+  const ok = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+  const failed = (id) => dash.data(id).status === 'error';
+  const rowOf = (el) => {
+    const rows = ok(el.dataset.source);
+    if (!rows) return null;
+    const w = el.dataset.where || '', i = w.indexOf('=');
+    return rows.find((r) => String(r[w.slice(0, i)]) === decodeURIComponent(w.slice(i + 1)));
+  };
+  // every figure in a sentence or a tile: one cell of one row
+  dash.draw('v', (el) => {
+    el.classList.toggle('dash-skeleton', dash.data(el.dataset.source).status === 'loading');
+    const r = rowOf(el), x = r ? r[el.dataset.field] : null;
+    el.textContent = x == null ? '—' : F[el.dataset.fmt || 'pct'](x);
+  });
+  dash.draw('key', (el) => { el.style.background = dash.colors[+el.dataset.i % dash.colors.length]; });
+  document.querySelectorAll('.f3-sel').forEach((s) => s.addEventListener('change', () => s.dataset.redraw.split(' ').forEach((n) => dash.draw(n))));
+  const pick = (id, fallback) => { const s = document.getElementById(id); return s ? s.value : fallback; };
+
+  // a chart's box: emptied, with its state; returns null when there is nothing to draw
+  function box(el, ids) {
+    const loading = ids.some((id) => dash.data(id).status === 'loading');
+    el.classList.toggle('dash-skeleton', loading);
+    el.replaceChildren();
+    if (ids.some(failed)) { const p = document.createElement('p'); p.className = 'f3-err'; p.textContent = 'This chart’s data did not load.'; el.append(p); return null; }
+    if (loading || !ids.every(ok)) return null;
+    return el.clientWidth || 600;
+  }
+  function tip(el) {
+    const t = document.createElement('div');
+    t.className = 'f3-tip'; t.hidden = true; el.append(t);
+    return {
+      show(event, lines) {
+        t.replaceChildren(...lines.map(([k, v]) => { const d = document.createElement('div'); const a = document.createElement('span'); a.className = 'f3-tip-k'; a.textContent = k ? k + ' ' : ''; d.append(a, v); return d; }));
+        t.hidden = false;
+        const b = el.getBoundingClientRect(), x = event.clientX - b.left, y = event.clientY - b.top;
+        t.style.left = Math.max(0, Math.min(x + 12, el.clientWidth - t.offsetWidth)) + 'px';
+        t.style.top = Math.max(0, y - t.offsetHeight - 10) + 'px';
+      },
+      hide() { t.hidden = true; },
+    };
+  }
+  const signed = sgn;
+  const span = (g) => F.pct(g.x) + (g.lo == null ? '' : ' [' + signed(g.lo) + ', ' + signed(g.hi) + ']');
+
+  const short = (name) => name.replace(/^Arm (\d): /, 'Arm $1, ').replace(', every token', '').replace(', T tokens', '').replace(', half the tokens', '');
+  // rows of dots with their intervals on one scale; a row holds one mark for each series
+  function dots(el, W, rows, o) {
+    if (!rows.length) { el.textContent = 'No rows for this reading yet.'; return; }
+    const stack = W < 560, n = d3.max(rows, (r) => r.items.length), band = Math.max(22, 12 * n + 8);
+    const rowH = band + (stack ? 16 : 0), left = stack ? 14 : Math.min(o.left || 250, W * 0.4), right = n === 1 && !stack ? 170 : 16;  // 14: half a tick label
+    const all = rows.flatMap((r) => r.items);
+    const x = d3.scaleLinear([Math.min(0, d3.min(all, (d) => d.lo ?? d.x)), Math.max(0, d3.max(all, (d) => d.hi ?? d.x))], [left, Math.max(left + 60, W - right)]).nice();
+    const H = 22 + rows.length * rowH + 4;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', o.aria);
+    const tt = tip(el);
+    for (const t of x.ticks(W < 560 ? 4 : 7)) {
+      svg.append('line').attr('class', t === 0 ? 'f3-zero' : 'f3-grid').attr('x1', x(t)).attr('x2', x(t)).attr('y1', 18).attr('y2', H - 4);
+      svg.append('text').attr('x', x(t)).attr('y', 12).attr('text-anchor', 'middle').text((t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t) + '%');
+    }
+    if (o.ref != null) svg.append('line').attr('class', 'f3-ref').attr('x1', x(o.ref)).attr('x2', x(o.ref)).attr('y1', 18).attr('y2', H - 4);
+    rows.forEach((r, i) => {
+      const y0 = 22 + i * rowH, g = svg.append('g');
+      g.append('text').attr('class', 'f3-t-name').attr('x', stack ? 4 : 0).attr('y', stack ? y0 + 12 : y0 + band / 2 + 4).text(r.label);
+      r.items.forEach((d, j) => {
+        const y = y0 + (stack ? 16 : 0) + (band / (r.items.length + 1)) * (j + 1), c = dash.colors[(d.color ?? j) % dash.colors.length];
+        if (d.lo != null) g.append('line').attr('x1', x(d.lo)).attr('x2', x(d.hi)).attr('y1', y).attr('y2', y).style('stroke', c).attr('stroke-width', 2).attr('stroke-linecap', 'round');
+        g.append('circle').attr('cx', x(d.x)).attr('cy', y).attr('r', 4.5).style('fill', c).style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
+        if (n === 1 && stack) g.append('text').attr('x', W - 4).attr('y', y0 + 12).attr('text-anchor', 'end').text(span(d));
+        else if (n === 1) g.append('text').attr('x', x(d.hi ?? d.x) + 8).attr('y', y + 4).text(span(d));
+      });
+      g.append('rect').attr('x', 0).attr('y', y0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+        .on('pointermove', (event) => tt.show(event, [['', r.label], ...r.items.map((d) => [d.name || '', span(d) + (d.note ? ', ' + d.note : '')])]))
+        .on('pointerleave', tt.hide);
+    });
+  }
+
+  dash.draw('arms', (el) => {
+    const W = box(el, ['arms']); if (!W) return;
+    const rd = pick('f3-reading', 'test'), f = pick('f3-measure', 'gain');
+    const rows = ok('arms').filter((r) => r.weights === 'ema' && r.reading === rd && r[f] != null);
+    const ref = rows.find((r) => r.arm === 'a1-lk');
+    dots(el, W, rows.map((r) => ({label: W < 560 ? short(r.name) : r.name, items: [{x: r[f], lo: r[f + '_lo'], hi: r[f + '_hi'], color: 0,
+      note: r.tokens_m + 'M tokens, ' + r.rollouts + ' rollouts'}]})), {aria: 'Each arm’s gain over the stock draft with its 95% interval', ref: ref ? ref[f] : null, left: 280});
+  });
+
+  dash.draw('kinds', (el) => {
+    const W = box(el, ['kinds']); if (!W) return;
+    const by = d3.group(ok('kinds'), (r) => r.source), lead = (s) => (by.get(s).find((r) => r.draft === 'Arm 8 over arm 7') || {}).gain ?? -99;
+    const order = [...by.keys()].sort((a, b) => (by.get(a)[0].group === 'old six') - (by.get(b)[0].group === 'old six') || lead(b) - lead(a));
+    dots(el, W, order.map((s) => ({label: s.replace(/_/g, ' ') + (by.get(s)[0].group === 'old six' ? ' (old)' : ''),
+      items: ['Arm 7, the old six', 'Arm 8, all 24 kinds'].map((n, j) => by.get(s).find((r) => r.draft === n)).filter(Boolean)
+        .map((r) => ({name: r.draft, x: r.gain, lo: r.lo, hi: r.hi, color: r.draft.startsWith('Arm 8') ? 1 : 0, note: r.rollouts + ' rollouts'}))})).filter((r) => r.items.length),
+      {aria: 'Gain over the stock draft by kind of text, arm 7 against arm 8', left: 190});
+  });
+
+  dash.draw('files', (el) => {
+    const W = box(el, ['files']); if (!W) return;
+    const rd = pick('f3-files', 'test'), rows = ok('files').filter((r) => r.reading === rd);
+    const kinds = [['float32', 'Float32 weights, PyTorch'], ['bf16', 'bf16 file'], ['Q8_0', 'Q8_0 file'], ['Q4_K_M-mix', 'Q4_K_M, the kit’s export'],
+      ['Q4_K_M-imat', 'Q4_K_M with a matrix'], ['Q4_K_M', 'Q4_K_M, plain']];
+    dots(el, W, kinds.map(([q, label]) => ({label, items: ['stock', 'lk-served', 'final'].map((m, j) => [rows.find((r) => r.file === q && r.draft === m), j])
+      .filter(([r]) => r).map(([r, j]) => ({name: ['Stock draft', 'Flash-2’s checkpoint', 'Final draft'][j], x: r.gain, lo: r.gain_lo, hi: r.gain_hi, color: j}))})).filter((r) => r.items.length),
+      {aria: 'Tokens per pass of each file over the file the mesh loads today', left: 200});
+  });
+
+  dash.draw('rule', (el) => {
+    const W = box(el, ['final']); if (!W) return;
+    const rows = ok('final');
+    const of = (key, label, n) => { const r = rows.find((x) => x.key === key); return r && r['together_' + n] != null ? {label, items: [
+      {name: 'The rule alone', x: r['alone_' + n], color: 0}, {name: 'The draft alone', x: n === 'thinking' ? r.thinking : r.a_default, color: 1},
+      {name: 'Rule C and the draft', x: r['together_' + n], color: 2}].filter((d) => d.x != null)} : null; };
+    dots(el, W, [of('test', 'New test set, default sampler', 'default'), of('test', 'New test set, thinking text', 'thinking'),
+      of('old_eval', 'Flash-1’s eval, default sampler', 'default'), of('old_eval', 'Flash-1’s eval, thinking text', 'thinking'),
+      of('old_transfer', 'Flash-1’s transfer, default sampler', 'default'), of('old_transfer', 'Flash-1’s transfer, thinking text', 'thinking')].filter(Boolean),
+      {aria: 'Tokens per pass over today’s mesh: the rule alone, the draft alone and both', left: 250});
+  });
+
+  // lines point to point on a linear or log x, with whiskers and end labels
+  function lines(el, W, series, o) {
+    series = series.filter((s) => s.pts.length);
+    if (!series.length) { el.textContent = 'No checkpoints for this reading yet.'; return; }
+    const H = 300, m = {t: 14, r: W < 560 ? 16 : 190, b: 34, l: 46}, all = series.flatMap((s) => s.pts);
+    const xe = d3.extent(all, (d) => d.x);
+    const x = (o.log ? d3.scaleLog() : d3.scaleLinear()).domain(o.log ? [xe[0] * 0.9, xe[1] * 1.1] : [0, xe[1]]).range([m.l, W - m.r]);
+    const y = d3.scaleLinear([d3.min(all, (d) => d.lo ?? d.y), d3.max(all, (d) => d.hi ?? d.y)], [H - m.b, m.t]).nice();
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', o.aria);
+    const tt = tip(el);
+    for (const t of y.ticks(5)) {
+      svg.append('line').attr('class', t === 0 ? 'f3-zero' : 'f3-grid').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(t)).attr('y2', y(t));
+      svg.append('text').attr('x', m.l - 6).attr('y', y(t) + 4).attr('text-anchor', 'end').text((t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t) + '%');
+    }
+    const xt = o.log ? [0.25, 0.5, 1, 2, 4, 8, 16].filter((t) => t >= x.domain()[0] && t <= x.domain()[1]) : x.ticks(W < 560 ? 4 : 6);
+    for (const t of xt) svg.append('text').attr('x', x(t)).attr('y', H - m.b + 16).attr('text-anchor', 'middle').text(t + 'M');
+    svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', H - 2).attr('text-anchor', 'middle').text('train tokens read');
+    const ends = [];
+    series.forEach((s, i) => {
+      const c = s.muted ? 'var(--cds-chart-muted)' : dash.colors[(s.color ?? i) % dash.colors.length], g = svg.append('g');
+      if (s.pts.length > 1) g.append('path').attr('d', d3.line((d) => x(d.x), (d) => y(d.y))(s.pts)).style('fill', 'none').style('stroke', c).attr('stroke-width', 2);
+      for (const d of s.pts) {
+        if (d.lo != null) g.append('line').attr('x1', x(d.x)).attr('x2', x(d.x)).attr('y1', y(d.lo)).attr('y2', y(d.hi)).style('stroke', c).attr('stroke-width', 1.5).attr('opacity', 0.55);
+        g.append('circle').attr('cx', x(d.x)).attr('cy', y(d.y)).attr('r', s.pts.length > 1 ? 3.5 : 5).style('fill', c).style('stroke', 'var(--color-bg)').attr('stroke-width', 1.5);
+        g.append('circle').attr('cx', x(d.x)).attr('cy', y(d.y)).attr('r', 12).style('fill', 'transparent')
+          .on('pointermove', (event) => tt.show(event, [['', s.name], ['', d.x.toFixed(1) + 'M tokens'], ['', span({x: d.y, lo: d.lo, hi: d.hi})]])).on('pointerleave', tt.hide);
+      }
+      const last = s.pts[s.pts.length - 1];
+      ends.push({name: s.name, y: y(last.y), x: x(last.x), c});
+    });
+    if (W >= 560) {  // end labels, pushed apart
+      ends.sort((a, b) => a.y - b.y);
+      for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+      for (const e of ends) svg.append('text').attr('x', W - m.r + 10).attr('y', e.y + 4).style('fill', e.c).text(e.name);
+    } else {
+      const ul = document.createElement('ul'); ul.className = 'f3-legend';
+      for (const e of ends) { const li = document.createElement('li'), k = document.createElement('span'); k.className = 'f3-key'; k.style.background = e.c; li.append(k, e.name); ul.append(li); }
+      el.append(ul);
+    }
+  }
+
+  dash.draw('paths', (el) => {
+    const W = box(el, ['paths']); if (!W) return;
+    const f = pick('f3-path', 'new'), by = d3.group(ok('paths').filter((r) => r.weights === 'ema'), (r) => r.arm);
+    lines(el, W, [...by].map(([a, rows], i) => ({name: short(rows[0].name), color: i, pts: rows.sort((p, q) => p.step - q.step).map((r) => ({x: r.tokens_m, y: r[f]}))})),
+      {aria: 'Each arm’s gain on the selection rollouts across its pass'});
+  });
+
+  dash.draw('curve', (el) => {
+    const W = box(el, ['curve', 'arms']); if (!W) return;
+    const rd = pick('f3-curve', 'test'), rows = ok('curve').filter((r) => r.reading === rd), pt = (r) => ({x: r.tokens_m, y: r.gain, lo: r.gain_lo, hi: r.gain_hi});
+    const end = (arm, name, color) => ({name, color, pts: ok('arms').filter((r) => r.arm === arm && r.weights === 'ema' && r.reading === rd).map(pt)});
+    lines(el, W, [{name: 'Arm 1 across its pass', color: 0, pts: rows.filter((r) => r.series.startsWith('Arm 1')).sort((a, b) => a.tokens_m - b.tokens_m).map(pt)},
+      end('a8-all24', 'Arm 8, all 24 kinds', 1), end('a7-old6', 'Arm 7, the old six', 2),
+      {name: 'Flash-2, four sizes', muted: true, pts: rows.filter((r) => r.series.startsWith('Flash-2')).sort((a, b) => a.tokens_m - b.tokens_m).map(pt)}],
+      {aria: 'Gain over the stock draft by train tokens read', log: true});
+  });
+
+  dash.draw('rec', (el) => {
+    const W = box(el, ['recording']); if (!W) return;
+    const rows = ok('recording').filter((r) => r.by === 'source').sort((a, b) => b.train_tokens - a.train_tokens);
+    const stack = W < 560, left = stack ? 4 : 190, rowH = stack ? 34 : 20, x = d3.scaleLinear([0, d3.max(rows, (r) => r.train_tokens)], [left, W - 70]);
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', rows.length * rowH + 6).attr('role', 'img').attr('aria-label', 'Train tokens recorded by kind of text');
+    const tt = tip(el);
+    rows.forEach((r, i) => {
+      const y = i * rowH + (stack ? 16 : 3), g = svg.append('g'), old = r.group === 'old six';
+      g.append('text').attr('class', 'f3-t-name').attr('x', stack ? 4 : 0).attr('y', stack ? y - 4 : y + 11).text(r.name.replace(/_/g, ' ') + (old ? ' (old)' : ''));
+      g.append('rect').attr('x', left).attr('y', y).attr('width', Math.max(1, x(r.train_tokens) - left)).attr('height', 12).attr('rx', 3).style('fill', dash.colors[old ? 1 : 0]);
+      g.append('text').attr('x', x(r.train_tokens) + 6).attr('y', y + 10).text(F.m(r.train_tokens));
+      g.append('rect').attr('x', 0).attr('y', i * rowH).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+        .on('pointermove', (event) => tt.show(event, [['', r.name.replace(/_/g, ' ')], ['train', F.num(r.train_tokens) + ' tokens in ' + F.num(r.train_rollouts) + ' rollouts'],
+          ['held out', F.num(r.eval_rollouts + r.test_rollouts + r.transfer_rollouts) + ' rollouts']])).on('pointerleave', tt.hide);
+    });
+  });
+
+  // tables: one row of cells for each row of data, in the columns the head names
+  function tbody(name, id, cells, keep) {
+    dash.draw(name, (tb) => {
+      const rows = (ok(id) || []).filter((r) => !keep || keep(r));
+      tb.replaceChildren(...rows.filter((r) => r.key !== 'all').map((r) => {
+        const tr = document.createElement('tr'); tr.dataset.key = r.key;
+        tr.append(...cells.map(([field, fmt, cls]) => { const td = document.createElement('td'); if (cls) td.className = cls;
+          const x = r[field];
+          if (field === 'verdict' && x) { const s = document.createElement('span'); s.className = 'f3-pill f3-pill-' + (x === 'holds' ? 'holds' : x === 'fails' ? 'fails' : 'open'); s.textContent = x; td.append(s); }
+          else td.textContent = x == null ? '' : (typeof x === 'number' && fmt ? (r.unit && F[r.unit] && fmt === 'unit' ? F[r.unit](x) : F[fmt](x)) : String(x));
+          return td; }));
+        return tr; }));
+    });
+  }
+  tbody('questions', 'questions', [['question'], ['read_on'], ['asks'], ['value', 'unit', 'f3-r'], ['lo', 'unit', 'f3-r'], ['hi', 'unit', 'f3-r'], ['verdict']]);
+  const SETTLED = ['mix', 'lr1e-6', 'lr4e-6', 'tvdce', 'nothink', 'ema'];
+  tbody('settled', 'pairs', [['title'], ['gain', 'pct', 'f3-r'], ['gain_lo', 'pct', 'f3-r'], ['gain_hi', 'pct', 'f3-r'], ['thinking', 'pct', 'f3-r'], ['c_default', 'pct', 'f3-r']],
+    (r) => SETTLED.includes(r.pair) && r.reading === pick('f3-reading', 'test'));
+  tbody('machines', 'machines', [['role'], ['gpu'], ['where'], ['hours', 'h', 'f3-r'], ['dph', 'usd', 'f3-r'], ['usd', 'usd', 'f3-r'], ['note']]);
+</script>

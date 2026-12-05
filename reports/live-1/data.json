@@ -1,0 +1,402 @@
+{
+ "bench": {
+  "draft-n4": {
+   "greedy": {
+    "requests": 24,
+    "tokens": 7663,
+    "tokens_per_s": 36.66,
+    "accepted_share": 0.5025,
+    "tokens_per_pass": 2.2136,
+    "drafted": 8334,
+    "accepted": 4188,
+    "speed": 0.474
+   },
+   "mesh-default": {
+    "requests": 24,
+    "tokens": 7157,
+    "tokens_per_s": 36.08,
+    "accepted_share": 0.4924,
+    "tokens_per_pass": 2.1827,
+    "drafted": 7849,
+    "accepted": 3865,
+    "speed": 0.466
+   },
+   "thinking": {
+    "requests": 24,
+    "tokens": 10084,
+    "tokens_per_s": 35.21,
+    "accepted_share": 0.472,
+    "tokens_per_pass": 2.1112,
+    "drafted": 11218,
+    "accepted": 5295,
+    "speed": 0.455
+   },
+   "card-instruct": {
+    "requests": 24,
+    "tokens": 7710,
+    "tokens_per_s": 38.71,
+    "accepted_share": 0.5317,
+    "tokens_per_pass": 2.3067,
+    "drafted": 8189,
+    "accepted": 4354,
+    "speed": 0.5
+   },
+   "all": {
+    "requests": 96,
+    "tokens": 32614,
+    "tokens_per_s": 36.52,
+    "accepted_share": 0.4974,
+    "tokens_per_pass": 2.1948,
+    "drafted": 35590,
+    "accepted": 17702,
+    "speed": 0.472
+   },
+   "complete": true,
+   "greedy_unlike_none": [
+    21,
+    24
+   ],
+   "replay": {
+    "greedy": {
+     "tau": 2.9101,
+     "drafted": 8334,
+     "accepted": 4203,
+     "accepted_share": 0.5043
+    },
+    "mesh-default": {
+     "tau": 2.8283,
+     "drafted": 7853,
+     "accepted": 3870,
+     "accepted_share": 0.4928
+    },
+    "thinking": {
+     "tau": 2.7058,
+     "drafted": 11224,
+     "accepted": 5298,
+     "accepted_share": 0.472
+    },
+    "card-instruct": {
+     "tau": 2.9607,
+     "drafted": 8193,
+     "accepted": 4369,
+     "accepted_share": 0.5333
+    },
+    "all": {
+     "tau": 2.8373,
+     "drafted": 35604,
+     "accepted": 17740,
+     "accepted_share": 0.4983
+    }
+   }
+  },
+  "mtp": {
+   "greedy": {
+    "requests": 24,
+    "tokens": 7557,
+    "tokens_per_s": 108.95,
+    "accepted_share": 0.6953,
+    "tokens_per_pass": 3.081,
+    "drafted": 7318,
+    "accepted": 5088,
+    "speed": 1.408
+   },
+   "mesh-default": {
+    "requests": 24,
+    "tokens": 7168,
+    "tokens_per_s": 99.24,
+    "accepted_share": 0.5962,
+    "tokens_per_pass": 2.7852,
+    "drafted": 7680,
+    "accepted": 4579,
+    "speed": 1.283
+   },
+   "thinking": {
+    "requests": 24,
+    "tokens": 10019,
+    "tokens_per_s": 97.27,
+    "accepted_share": 0.5818,
+    "tokens_per_pass": 2.7399,
+    "drafted": 10910,
+    "accepted": 6347,
+    "speed": 1.257
+   },
+   "card-instruct": {
+    "requests": 24,
+    "tokens": 7756,
+    "tokens_per_s": 106.59,
+    "accepted_share": 0.661,
+    "tokens_per_pass": 2.9819,
+    "drafted": 7775,
+    "accepted": 5139,
+    "speed": 1.376
+   },
+   "all": {
+    "requests": 96,
+    "tokens": 32500,
+    "tokens_per_s": 102.41,
+    "accepted_share": 0.628,
+    "tokens_per_pass": 2.8801,
+    "drafted": 33683,
+    "accepted": 21153,
+    "speed": 1.323
+   },
+   "complete": true,
+   "greedy_unlike_none": [
+    19,
+    24
+   ]
+  },
+  "none": {
+   "greedy": {
+    "requests": 24,
+    "tokens": 7701,
+    "tokens_per_s": 77.38,
+    "accepted_share": null,
+    "tokens_per_pass": 1.0,
+    "drafted": 0,
+    "accepted": 0
+   },
+   "mesh-default": {
+    "requests": 24,
+    "tokens": 7327,
+    "tokens_per_s": 77.36,
+    "accepted_share": null,
+    "tokens_per_pass": 1.0,
+    "drafted": 0,
+    "accepted": 0
+   },
+   "thinking": {
+    "requests": 24,
+    "tokens": 9907,
+    "tokens_per_s": 77.36,
+    "accepted_share": null,
+    "tokens_per_pass": 1.0,
+    "drafted": 0,
+    "accepted": 0
+   },
+   "card-instruct": {
+    "requests": 24,
+    "tokens": 7884,
+    "tokens_per_s": 77.47,
+    "accepted_share": null,
+    "tokens_per_pass": 1.0,
+    "drafted": 0,
+    "accepted": 0
+   },
+   "all": {
+    "requests": 96,
+    "tokens": 32819,
+    "tokens_per_s": 77.39,
+    "accepted_share": null,
+    "tokens_per_pass": 1.0,
+    "drafted": 0,
+    "accepted": 0
+   },
+   "complete": true,
+   "greedy_unlike_none": [
+    0,
+    24
+   ]
+  },
+  "stock-n4": {
+   "greedy": {
+    "requests": 24,
+    "tokens": 7611,
+    "tokens_per_s": 35.48,
+    "accepted_share": 0.4789,
+    "tokens_per_pass": 2.1378,
+    "drafted": 8431,
+    "accepted": 4038,
+    "speed": 0.459
+   },
+   "mesh-default": {
+    "requests": 24,
+    "tokens": 7014,
+    "tokens_per_s": 35.51,
+    "accepted_share": 0.473,
+    "tokens_per_pass": 2.1195,
+    "drafted": 7805,
+    "accepted": 3692,
+    "speed": 0.459
+   },
+   "thinking": {
+    "requests": 24,
+    "tokens": 10016,
+    "tokens_per_s": 32.08,
+    "accepted_share": 0.4035,
+    "tokens_per_pass": 1.9204,
+    "drafted": 11870,
+    "accepted": 4789,
+    "speed": 0.415
+   },
+   "card-instruct": {
+    "requests": 24,
+    "tokens": 7671,
+    "tokens_per_s": 37.42,
+    "accepted_share": 0.5083,
+    "tokens_per_pass": 2.2386,
+    "drafted": 8324,
+    "accepted": 4231,
+    "speed": 0.483
+   },
+   "all": {
+    "requests": 96,
+    "tokens": 32312,
+    "tokens_per_s": 34.77,
+    "accepted_share": 0.4598,
+    "tokens_per_pass": 2.083,
+    "drafted": 36430,
+    "accepted": 16750,
+    "speed": 0.449
+   },
+   "complete": true,
+   "greedy_unlike_none": [
+    22,
+    24
+   ]
+  }
+ },
+ "bench-newest": {
+  "draft-n4": {
+   "greedy": {
+    "requests": 24,
+    "tokens": 7651,
+    "tokens_per_s": 35.31,
+    "accepted_share": 0.5108,
+    "tokens_per_pass": 2.238,
+    "drafted": 8260,
+    "accepted": 4219,
+    "speed": 0.443
+   },
+   "mesh-default": {
+    "requests": 24,
+    "tokens": 6985,
+    "tokens_per_s": 35.16,
+    "accepted_share": 0.5083,
+    "tokens_per_pass": 2.2354,
+    "drafted": 7568,
+    "accepted": 3847,
+    "speed": 0.442
+   },
+   "thinking": {
+    "requests": 24,
+    "tokens": 10034,
+    "tokens_per_s": 33.24,
+    "accepted_share": 0.4652,
+    "tokens_per_pass": 2.1016,
+    "drafted": 11280,
+    "accepted": 5247,
+    "speed": 0.418
+   },
+   "card-instruct": {
+    "requests": 24,
+    "tokens": 7755,
+    "tokens_per_s": 35.78,
+    "accepted_share": 0.5165,
+    "tokens_per_pass": 2.2638,
+    "drafted": 8357,
+    "accepted": 4316,
+    "speed": 0.449
+   },
+   "all": {
+    "requests": 96,
+    "tokens": 32425,
+    "tokens_per_s": 34.72,
+    "accepted_share": 0.4971,
+    "tokens_per_pass": 2.1993,
+    "drafted": 35465,
+    "accepted": 17629,
+    "speed": 0.436
+   },
+   "complete": true,
+   "greedy_unlike_none": [
+    20,
+    24
+   ],
+   "replay": {
+    "greedy": {
+     "tau": 2.9346,
+     "drafted": 8288,
+     "accepted": 4212,
+     "accepted_share": 0.5082
+    },
+    "mesh-default": {
+     "tau": 2.8623,
+     "drafted": 7559,
+     "accepted": 3858,
+     "accepted_share": 0.5104
+    },
+    "thinking": {
+     "tau": 2.701,
+     "drafted": 11282,
+     "accepted": 5248,
+     "accepted_share": 0.4652
+    },
+    "card-instruct": {
+     "tau": 2.9152,
+     "drafted": 8353,
+     "accepted": 4331,
+     "accepted_share": 0.5185
+    },
+    "all": {
+     "tau": 2.8386,
+     "drafted": 35482,
+     "accepted": 17649,
+     "accepted_share": 0.4974
+    }
+   }
+  },
+  "none": {
+   "greedy": {
+    "requests": 24,
+    "tokens": 7837,
+    "tokens_per_s": 79.62,
+    "accepted_share": null,
+    "tokens_per_pass": 1.0,
+    "drafted": 0,
+    "accepted": 0
+   },
+   "mesh-default": {
+    "requests": 24,
+    "tokens": 7407,
+    "tokens_per_s": 79.58,
+    "accepted_share": null,
+    "tokens_per_pass": 1.0,
+    "drafted": 0,
+    "accepted": 0
+   },
+   "thinking": {
+    "requests": 24,
+    "tokens": 9916,
+    "tokens_per_s": 79.6,
+    "accepted_share": null,
+    "tokens_per_pass": 1.0,
+    "drafted": 0,
+    "accepted": 0
+   },
+   "card-instruct": {
+    "requests": 24,
+    "tokens": 7708,
+    "tokens_per_s": 79.64,
+    "accepted_share": null,
+    "tokens_per_pass": 1.0,
+    "drafted": 0,
+    "accepted": 0
+   },
+   "all": {
+    "requests": 96,
+    "tokens": 32868,
+    "tokens_per_s": 79.61,
+    "accepted_share": null,
+    "tokens_per_pass": 1.0,
+    "drafted": 0,
+    "accepted": 0
+   },
+   "complete": true,
+   "greedy_unlike_none": [
+    0,
+    24
+   ]
+  }
+ }
+}

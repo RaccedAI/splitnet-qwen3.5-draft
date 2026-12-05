@@ -135,8 +135,9 @@ def kinds():
 
 def files():
     """Each draft as a file through llama.cpp, over the file the mesh loads today; `like` is over the stock draft's
-    file of the same kind. Draft-1's files are the replays of replays.sh, the others flash-3's."""
-    by, names = page3("files"), {"Q4_K_M-mix": "Q4_K_M, the kit's export", "Q8_0": "Q8_0", "bf16": "bf16", "float32": "Float32 weights, in PyTorch"}
+    file of the same kind. Draft-1's files are the replays of replays.sh, the others flash-3's. bf16 files are left
+    out: flash-3 read them within 0.03% of the float32 weights for every draft, and draft-1's was not replayed."""
+    by, names = page3("files"), {"Q4_K_M-mix": "Q4_K_M, the kit's export", "Q8_0": "Q8_0", "float32": "Float32 weights, in PyTorch"}
     rows = []
     for q, name in names.items():
         for s in ("test", "old_eval", "old_transfer"):
@@ -243,10 +244,17 @@ pct = lambda x: "" if x is None else num(x) + "%"
 pm = lambda r, n: "" if r[n] is None else f"{pct(r[n])} [{num(r[n + '_lo']).lstrip('+')}, {num(r[n + '_hi']).lstrip('+')}]"
 
 
-def table(title, head, rows):
-    print(f"\n{title}\n\n| " + " | ".join(head) + " |\n|" + "---|" * len(head))
-    for r in rows:
-        print("| " + " | ".join(str(c) for c in r) + " |")
+def fill(tables):
+    """Write each table between its markers in report.md, <!-- name --> and <!-- /name -->: the report's words are
+    written by hand, its tables here."""
+    path = OUT / "report.md"
+    s = path.read_text()
+    for name, (head, rows) in tables.items():
+        a, b = f"<!-- {name} -->", f"<!-- /{name} -->"
+        assert s.count(a) == 1 and s.count(b) == 1, name
+        lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head), *("| " + " | ".join(str(c) for c in r) + " |" for r in rows)]
+        s = s[:s.index(a) + len(a)] + "\n" + "\n".join(lines) + "\n" + s[s.index(b):]
+    path.write_text(s)
 
 
 def main():
@@ -261,26 +269,37 @@ def main():
     D = dataset("drafts", drafts(G), "reports/flash-1/report.md (cost), reports/flash-2/data.json: machines, reports/flash-3/data.json: arms.<final>, "
                                      "reports/flash-3/page/data/machines.json (cost by the account's credit); the gate from gains")
 
-    three = lambda r, f="{}": [pm(r, f.format(d)) or "not read" for d in ("d1", "d2", "d3")]
-    for m in MEASURES:
-        table(f"{MEASURES[m]}, over the stock draft", ["set", "rollouts", "stock", "draft-1", "draft-2", "draft-3"],
-              [[r["set_name"], r["rollouts"], f"{r['stock_tau']:.3f}", *three(r)] for r in G if r["measure"] == m])
-    table("One draft over another", ["step", "set", "rollouts", "rules G and A", "thinking text, rule A"],
-          [[r["step_name"], r["set_name"], r["rollouts"], pm(r, "gain"), pm(r, "thinking")] for r in S])
-    table("By kind of text, new test and the checking half of the new eval", ["kind", "rollouts", "stock", "draft-1", "draft-2", "draft-3", "draft-3 over draft-2"],
-          [[f"`{r['source']}`" + (" (both)" if r["group"] == "old six" else ""), r["rollouts"], f"{r['stock_tau']:.2f}", pct(r["d1"]), pct(r["d2"]), pct(r["d3"]), pm(r, "step")]
-           for r in sorted(K, key=lambda r: (r["group"] == "old six", -r["step"]))])
-    table("As files, over today's file", ["file", "MB", "set", "stock draft", "draft-1", "draft-2", "draft-3", "like for like: draft-1", "draft-2", "draft-3", "thinking text: draft-1", "draft-2", "draft-3"],
-          [[r["file_name"], r["mb"] or "", r["set_name"], pm(r, "stock"), *three(r), pct(r["d1_like"]), pct(r["d2_like"]), pct(r["d3_like"]),
-            pct(r["d1_thinking"]), pct(r["d2_thinking"]), pct(r["d3_thinking"])] for r in FI])
-    table("Rule C against today's mesh", ["set", "text", "rule alone", "draft-1, rule A", "draft-2, rule A", "draft-3, rule A", "draft-1 and rule C", "draft-2 and rule C", "draft-3 and rule C", "at", "t1: rule alone", "t1: draft-1", "t1: draft-2"],
-          [[r["set_name"], r["profile_name"], pct(r["alone"]), pct(r["d1_a"]), pct(r["d2_a"]), pct(r["d3_a"]), pct(r["d1"]), pct(r["d2"]), pct(r["d3"]),
-            f"{r['stock_at']}/{r['d1_at']}/{r['d2_at']}/{r['d3_at']}", pct(r["alone_t1"]), pct(r["d1_t1"]), pct(r["d2_t1"])] for r in RU])
-    table("Speed on flash-1's ring", ["draft", "as", "set", "× no draft", "tokens a second"],
-          [[r["draft_name"], r["form"], r["set_name"], f"{r['speed']:.3f}×", f"{r['tokens_per_s']:.2f}"] for r in RI])
-    table("The drafts", ["draft", "run", "checkpoint", "train tokens", "kinds", "loss", "rate", "steps", "passes", "run, rented", "eval, all", "eval, checking", "transfer", "G3 (a)"],
-          [[r["name"], r.get("run", ""), r["checkpoint"], r.get("train_tokens", ""), r.get("kinds", ""), r.get("loss", ""), r.get("lr", ""), r.get("steps", ""),
-            r.get("passes", ""), r.get("run_usd", ""), pct(r.get("g3a_eval_all")), pct(r.get("g3a_eval")), pct(r.get("g3a_transfer")), r.get("g3a", "")] for r in D])
+    low = lambda name: name if name[0] == "Q" else name[0].lower() + name[1:]  # a set or a draft mid-sentence; not Q4_K_M
+    three = lambda r, f="{}", show=pm: [show(r, f.format(d)) if r[f.format(d)] is not None else "not read" for d in ("d1", "d2", "d3")]
+    drafts3 = ["draft-1", "draft-2", "draft-3"]
+    by_set = lambda m: [[low(r["set_name"]), f"{r['rollouts']:,}", f"{r['stock_tau']:.3f}", *three(r)] for r in G if r["measure"] == m]
+    one = lambda r, n: pct(r[n])
+    fill({
+        "gains": (["set", "rollouts", "stock", *drafts3], by_set("primary")),
+        "profiles": (["set", "", "rollouts", "stock", *drafts3],
+                     [[low(r["set_name"]), low(r["measure_name"]), r["rollouts"], f"{r['stock_tau']:.3f}", *three(r)]
+                      for s in ("test", "old_transfer") for r in G if r["set"] == s and r["measure"] != "primary"]),
+        "thinking": (["set", "rollouts", "stock", *drafts3], by_set("thinking")),
+        "steps": (["one draft over another", "read on", "rollouts", "rules G and A", "thinking text, rule A"],
+                  [[low(r["step_name"]), low(r["set_name"]), f"{r['rollouts']:,}", pm(r, "gain"), pm(r, "thinking")] for r in S]),
+        "kinds": (["kind", "rollouts", "stock", *drafts3, "draft-3 over draft-2"],
+                  [[f"`{r['source']}`" + (" (all three)" if r["group"] == "old six" else ""), r["rollouts"], f"{r['stock_tau']:.2f}", *three(r, show=one), pm(r, "step")]
+                   for r in sorted(K, key=lambda r: (r["group"] == "old six", -r["step"]))]),
+        "files": (["file", "MB", "set", "stock", *drafts3],
+                  [[low(r["file_name"]), r["mb"] or "", low(r["set_name"]), pm(r, "stock"), *three(r)] for r in FI]),
+        "files_like": (["file", "set", *(f"{d}, like for like" for d in drafts3), *(f"{d}, thinking text" for d in drafts3)],
+                       [[low(r["file_name"]), low(r["set_name"]), *three(r, "{}_like", one), *three(r, "{}_thinking", one)] for r in FI]),
+        "rule": (["set", "text", "the rule alone, stock draft", *(f"{d} alone, rule A" for d in drafts3), *(f"{d} and the rule" for d in drafts3)],
+                 [[low(r["set_name"]), low(r["profile_name"]), pct(r["alone"]), *three(r, "{}_a", one), *three(r, show=one)] for r in RU if r["alone"] is not None]),
+        "rule_at": (["set", "text", "stock draft", *drafts3],
+                    [[low(r["set_name"]), low(r["profile_name"]), *(r[k] if r[k] is not None else "" for k in ("stock_at", "d1_at", "d2_at", "d3_at"))] for r in RU if r["alone"] is not None]),
+        "rule_t1": (["text", "rollouts", "the rule alone, stock draft", "draft-1 and the rule", "draft-2 and the rule"],
+                    [[low(r["profile_name"]), r["rollouts"], pct(r["alone_t1"]), pct(r["d1_t1"]), pct(r["d2_t1"])] for r in RU if r["alone_t1"] is not None]),
+        "ring": (["draft", "as", "read on", "against no draft", "tokens a second"],
+                 [[low(r["draft_name"]), low(r["form"]), low(r["set_name"]), f"{r['speed']:.3f}×", f"{r['tokens_per_s']:.2f}"] for r in RI]),
+        "gate": (["", "flash-1's eval, all of it", "flash-1's eval, checking half", "flash-1's transfer set", "G3 (a): +10% and +5%", "run, rented time"],
+                 [[low(r["name"]), pct(r["g3a_eval_all"]), pct(r["g3a_eval"]), pct(r["g3a_transfer"]), r["g3a"], f"${r['run_usd']:.2f}"] for r in D if r.get("g3a")]),
+    })
 
 
 if __name__ == "__main__":

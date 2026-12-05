@@ -32,7 +32,7 @@ T = next(Path("runs/flash-3").glob("trainer*/replay/a1-lk-ema-old")).parent  # t
 MESH = "runs/flash-1/mesh"
 NEW = {"test": ("test",), "eval_checking": ("eval",), "transfer": ("transfer",), "held": ("test", "eval")}
 OLD = {"eval_checking": ("eval",), "transfer": ("transfer",)}
-FILES = ("Q4_K_M-mix", "Q8_0", "bf16", "float32")
+FILES = ("Q4_K_M-mix", "Q8_0", "float32")
 
 
 @functools.cache
@@ -58,8 +58,11 @@ def old():
     assert len(sel) == 800 and sel == A.old_selecting(m1)  # flash-1's replay lists the rollouts in the same order
     v = lambda S, D, split, chose=sel: slim(A.versus(S, D, meta, chose, (split,)))
     both = lambda S, D: {"eval_all": v(S, D, "eval", set()), "eval_checking": v(S, D, "eval"), "transfer": v(S, D, "transfer")}
-    return {"d1": both(S1, P1), "d3": both(S3, D3), "d2_over_d1": both(P1, D2), "d3_over_d2": both(D2mac, D3),
-            "d3_over_d1": both(P1, D3)}
+    out = {"d1": both(S1, P1), "d3": both(S3, D3), "d2_over_d1": both(P1, D2), "d3_over_d2": both(D2mac, D3),
+           "d3_over_d1": both(P1, D3)}
+    if have(C / "draft1-f32-old"):  # draft-1 as this Mac replayed it for rule C, in float32: a second reading of d1
+        out["d1_mac"] = both(read(L / "stock-f32-old")[0], read(C / "draft1-f32-old")[0])
+    return out
 
 
 def new():

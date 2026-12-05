@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Draft-1 (flash-1's mix-lr1e-05/ckpt-000120) where no pilot had read it: over flash-3's held-out sets, over flash-1's
 # own with the draft temperatures of rule C (both float32, in PyTorch), and as the files the kit exports (llama.cpp).
-#   caffeinate -i bash reports/comparison/replays.sh    # from the repository root, the SSD connected; about two hours
+#   caffeinate -i bash reports/comparison/replays.sh    # from the repository root, the SSD connected; 2 h 17 min
 # Everything lands in runs/comparison (on the SSD). A step that finished is skipped, so it can be run again.
 # The two PyTorch replays run one after the other: two at once thrash this Mac. The files' chain is light and runs
 # beside them.
@@ -34,7 +34,7 @@ step() {  # a name and a command: its output to a log, its exit code to chain.lo
 (
   step export uv run draftkit export --checkpoint $CKPT --out $OUT/export/draft1 --llama-cpp $LLAMA_CPP \
     --model-dir "$MODEL_DIR" --rollouts $OLD --calib $NEW || exit 1
-  for q in Q4_K_M Q8_0 bf16; do
+  for q in Q4_K_M Q8_0; do   # the export also writes draft-bf16.gguf, which was not replayed
     n=$q
     [ $q = Q4_K_M ] && n=Q4_K_M-mix   # the kit's Q4_K_M has a matrix and today's mix: flash-3's name for it
     step draft1-$n-test uv run draftkit replay --draft $OUT/export/draft1/draft-$q.gguf --rollouts $NEW --split test \

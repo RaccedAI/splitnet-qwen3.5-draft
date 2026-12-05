@@ -1421,7 +1421,198 @@
    }
   }
  },
- "files": {},
+ "files": {
+  "Q4_K_M-mix.test": {
+   "vs_today": {
+    "primary": {
+     "rollouts": 640,
+     "stock": 2.7466,
+     "tuned": 2.7668,
+     "gain_pct": 0.733,
+     "lo_pct": 0.493,
+     "hi_pct": 0.962
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 320,
+      "stock": 2.8262,
+      "tuned": 2.8474,
+      "gain_pct": 0.747,
+      "lo_pct": 0.427,
+      "hi_pct": 1.095
+     },
+     "mesh-default": {
+      "rollouts": 320,
+      "stock": 2.6671,
+      "tuned": 2.6862,
+      "gain_pct": 0.717,
+      "lo_pct": 0.391,
+      "hi_pct": 1.054
+     },
+     "thinking": {
+      "rollouts": 136,
+      "stock": 2.4019,
+      "tuned": 2.5351,
+      "gain_pct": 5.545,
+      "lo_pct": 4.821,
+      "hi_pct": 6.274
+     },
+     "card-instruct": {
+      "rollouts": 123,
+      "stock": 2.8426,
+      "tuned": 2.8589,
+      "gain_pct": 0.572,
+      "lo_pct": 0.032,
+      "hi_pct": 1.113
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 320,
+      "stock": 2.6671,
+      "tuned": 2.6862,
+      "gain_pct": 0.717,
+      "lo_pct": 0.391,
+      "hi_pct": 1.054,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 0.718
+     },
+     "thinking": {
+      "rollouts": 136,
+      "stock": 2.4019,
+      "tuned": 2.5351,
+      "gain_pct": 5.545,
+      "lo_pct": 4.821,
+      "hi_pct": 6.274,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 5.545
+     },
+     "card-instruct": {
+      "rollouts": 123,
+      "stock": 2.8426,
+      "tuned": 2.8589,
+      "gain_pct": 0.572,
+      "lo_pct": 0.032,
+      "hi_pct": 1.113,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 0.573
+     }
+    }
+   },
+   "like": {
+    "primary": {
+     "rollouts": 640,
+     "stock": 2.7534,
+     "tuned": 2.7668,
+     "gain_pct": 0.487,
+     "lo_pct": 0.249,
+     "hi_pct": 0.74
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 320,
+      "stock": 2.8317,
+      "tuned": 2.8474,
+      "gain_pct": 0.554,
+      "lo_pct": 0.217,
+      "hi_pct": 0.897
+     },
+     "mesh-default": {
+      "rollouts": 320,
+      "stock": 2.6751,
+      "tuned": 2.6862,
+      "gain_pct": 0.415,
+      "lo_pct": 0.088,
+      "hi_pct": 0.747
+     },
+     "thinking": {
+      "rollouts": 136,
+      "stock": 2.4027,
+      "tuned": 2.5351,
+      "gain_pct": 5.512,
+      "lo_pct": 4.797,
+      "hi_pct": 6.206
+     },
+     "card-instruct": {
+      "rollouts": 123,
+      "stock": 2.844,
+      "tuned": 2.8589,
+      "gain_pct": 0.524,
+      "lo_pct": 0.008,
+      "hi_pct": 1.034
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 320,
+      "stock": 2.6751,
+      "tuned": 2.6862,
+      "gain_pct": 0.415,
+      "lo_pct": 0.088,
+      "hi_pct": 0.747,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 0.416
+     },
+     "thinking": {
+      "rollouts": 136,
+      "stock": 2.4027,
+      "tuned": 2.5351,
+      "gain_pct": 5.512,
+      "lo_pct": 4.797,
+      "hi_pct": 6.206,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 5.512
+     },
+     "card-instruct": {
+      "rollouts": 123,
+      "stock": 2.844,
+      "tuned": 2.8589,
+      "gain_pct": 0.524,
+      "lo_pct": 0.008,
+      "hi_pct": 1.034,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 0.525
+     }
+    }
+   }
+  }
+ },
  "ring": {
   "stock.float.test": {
    "speed": 1.931,
@@ -1450,6 +1641,14 @@
   "draft3.float.old_eval_all": {
    "speed": 1.933,
    "tokens_per_s": 20.42,
+   "gamma": [
+    4,
+    4
+   ]
+  },
+  "draft1.q4.test": {
+   "speed": 1.921,
+   "tokens_per_s": 20.3,
    "gamma": [
     4,
     4

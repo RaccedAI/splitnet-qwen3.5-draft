@@ -31,7 +31,8 @@ draftkit/
   report.py         reports/<run>/report.md from the raw files of a run
 infra/              vast.sh (by label only), bootstrap_teacher.sh, bootstrap_trainer.sh, fetch.sh (the GGUFs, in ranges
                     over many connections), sync_pull.sh, collect.sh, rehearse.sh (stage 1 on its machine), pilot.sh
-                    (stages 2 and 3 on theirs), release.sh
+                    (stages 2 and 3 on theirs), release.sh, publish.sh (the folder that goes to Hugging Face, with
+                    MODEL_CARD.md as its README: checked, not uploaded)
 tests/              sampler against Go vectors, replay against a live loop, losses, shards, rendering, projection,
                     train and replay end to end on a tiny Qwen3.5, collect.sh, release.sh and vast.sh destroy on a
                     made-up run, fetch.sh against a made-up curl

@@ -103,6 +103,8 @@ def ring():
     files, and float weights on the new test set and, for draft-3, on flash-1's eval. The mean of greedy text under G
     and the default sampler under A, each at its best draft length."""
     def best(replays, split, out):
+        if not any(project.taus(f, split) for f in Path(replays).glob("*/tau.csv")):
+            return {}  # no replay there holds this split yet, and project() has no table to write
         with contextlib.redirect_stdout(io.StringIO()):
             return project.project(replays, MESH, split=split, out=Path("runs/comparison") / out)["best"]
 
@@ -110,7 +112,7 @@ def ring():
         two = [b.get(f"{arm} {p}/{r}") for p, r in A.PRIMARY]
         return {"speed": round(sum(x["speed"] for x in two) / 2, 3), "tokens_per_s": round(sum(x["tokens_per_s"] for x in two) / 2, 2),
                 "gamma": [x["gamma"] for x in two]} if all(two) else None
-    own = {s: best(C, split, f"ring-{s}") for s, split in (("old_eval_all", "eval"), ("test", "test"))} if any(C.glob("*/tau.csv")) else {}
+    own = {s: best(C, split, f"ring-{s}") for s, split in (("old_eval_all", "eval"), ("test", "test"))}
     mac, trainer = best(L, "test", "ring-mac-test"), {s: best(T, split, f"ring-trainer-{s}") for s, split in (("old_eval_all", "eval"), ("test", "test"))}
     rows = {"stock.float.test": mean(mac, "stock-new"), "draft2.float.test": mean(mac, "lk-served-new"),
             "draft3.float.test": mean(trainer["test"], "a1-lk-ema-new"), "draft3.float.old_eval_all": mean(trainer["old_eval_all"], "a1-lk-ema-old")}

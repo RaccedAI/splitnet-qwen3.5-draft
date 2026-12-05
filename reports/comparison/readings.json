@@ -1,0 +1,1459 @@
+{
+ "old": {
+  "d1": {
+   "eval_all": {
+    "primary": {
+     "rollouts": 1198,
+     "stock": 2.7171,
+     "tuned": 2.7558,
+     "gain_pct": 1.423,
+     "lo_pct": 1.251,
+     "hi_pct": 1.599
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 599,
+      "stock": 2.8032,
+      "tuned": 2.8467,
+      "gain_pct": 1.552,
+      "lo_pct": 1.32,
+      "hi_pct": 1.805
+     },
+     "mesh-default": {
+      "rollouts": 599,
+      "stock": 2.631,
+      "tuned": 2.6649,
+      "gain_pct": 1.286,
+      "lo_pct": 1.059,
+      "hi_pct": 1.532
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.4446,
+      "tuned": 2.5878,
+      "gain_pct": 5.859,
+      "lo_pct": 5.285,
+      "hi_pct": 6.46
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8171,
+      "tuned": 2.85,
+      "gain_pct": 1.168,
+      "lo_pct": 0.754,
+      "hi_pct": 1.611
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 599,
+      "stock": 2.631,
+      "tuned": 2.6649,
+      "gain_pct": 1.286,
+      "lo_pct": 1.059,
+      "hi_pct": 1.532,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.002,
+      "together_pct": 1.287
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.4446,
+      "tuned": 2.5878,
+      "gain_pct": 5.859,
+      "lo_pct": 5.285,
+      "hi_pct": 6.46,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 5.858
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8171,
+      "tuned": 2.85,
+      "gain_pct": 1.168,
+      "lo_pct": 0.754,
+      "hi_pct": 1.611,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 1.169
+     }
+    }
+   },
+   "eval_checking": {
+    "primary": {
+     "rollouts": 398,
+     "stock": 2.6919,
+     "tuned": 2.7346,
+     "gain_pct": 1.584,
+     "lo_pct": 1.263,
+     "hi_pct": 1.898
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 199,
+      "stock": 2.7577,
+      "tuned": 2.807,
+      "gain_pct": 1.786,
+      "lo_pct": 1.327,
+      "hi_pct": 2.25
+     },
+     "mesh-default": {
+      "rollouts": 199,
+      "stock": 2.6261,
+      "tuned": 2.6621,
+      "gain_pct": 1.372,
+      "lo_pct": 0.944,
+      "hi_pct": 1.792
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.4446,
+      "tuned": 2.5878,
+      "gain_pct": 5.859,
+      "lo_pct": 5.285,
+      "hi_pct": 6.46
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8171,
+      "tuned": 2.85,
+      "gain_pct": 1.168,
+      "lo_pct": 0.754,
+      "hi_pct": 1.611
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 199,
+      "stock": 2.6261,
+      "tuned": 2.6621,
+      "gain_pct": 1.372,
+      "lo_pct": 0.944,
+      "hi_pct": 1.792,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 1.37
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.4446,
+      "tuned": 2.5878,
+      "gain_pct": 5.859,
+      "lo_pct": 5.285,
+      "hi_pct": 6.46,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 5.858
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8171,
+      "tuned": 2.85,
+      "gain_pct": 1.168,
+      "lo_pct": 0.754,
+      "hi_pct": 1.611,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 1.169
+     }
+    }
+   },
+   "transfer": {
+    "primary": {
+     "rollouts": 400,
+     "stock": 2.6749,
+     "tuned": 2.6867,
+     "gain_pct": 0.44,
+     "lo_pct": 0.098,
+     "hi_pct": 0.816
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 200,
+      "stock": 2.7524,
+      "tuned": 2.761,
+      "gain_pct": 0.312,
+      "lo_pct": -0.267,
+      "hi_pct": 0.858
+     },
+     "mesh-default": {
+      "rollouts": 200,
+      "stock": 2.5974,
+      "tuned": 2.6123,
+      "gain_pct": 0.575,
+      "lo_pct": 0.093,
+      "hi_pct": 1.024
+     },
+     "thinking": {
+      "rollouts": 70,
+      "stock": 2.5298,
+      "tuned": 2.7032,
+      "gain_pct": 6.855,
+      "lo_pct": 5.88,
+      "hi_pct": 7.974
+     },
+     "card-instruct": {
+      "rollouts": 74,
+      "stock": 2.6873,
+      "tuned": 2.7024,
+      "gain_pct": 0.562,
+      "lo_pct": -0.436,
+      "hi_pct": 1.535
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 200,
+      "stock": 2.5974,
+      "tuned": 2.6123,
+      "gain_pct": 0.575,
+      "lo_pct": 0.093,
+      "hi_pct": 1.024,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 0.573
+     },
+     "thinking": {
+      "rollouts": 70,
+      "stock": 2.5298,
+      "tuned": 2.7032,
+      "gain_pct": 6.855,
+      "lo_pct": 5.88,
+      "hi_pct": 7.974,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.0,
+      "together_pct": 6.854
+     },
+     "card-instruct": {
+      "rollouts": 74,
+      "stock": 2.6873,
+      "tuned": 2.7024,
+      "gain_pct": 0.562,
+      "lo_pct": -0.436,
+      "hi_pct": 1.535,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 0.562
+     }
+    }
+   }
+  },
+  "d3": {
+   "eval_all": {
+    "primary": {
+     "rollouts": 1198,
+     "stock": 2.7175,
+     "tuned": 2.7836,
+     "gain_pct": 2.435,
+     "lo_pct": 2.279,
+     "hi_pct": 2.6
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 599,
+      "stock": 2.8035,
+      "tuned": 2.8768,
+      "gain_pct": 2.612,
+      "lo_pct": 2.383,
+      "hi_pct": 2.863
+     },
+     "mesh-default": {
+      "rollouts": 599,
+      "stock": 2.6314,
+      "tuned": 2.6905,
+      "gain_pct": 2.247,
+      "lo_pct": 2.038,
+      "hi_pct": 2.466
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.4452,
+      "tuned": 2.628,
+      "gain_pct": 7.478,
+      "lo_pct": 6.871,
+      "hi_pct": 8.094
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8172,
+      "tuned": 2.8788,
+      "gain_pct": 2.187,
+      "lo_pct": 1.824,
+      "hi_pct": 2.561
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 599,
+      "stock": 2.6314,
+      "tuned": 2.6905,
+      "gain_pct": 2.247,
+      "lo_pct": 2.038,
+      "hi_pct": 2.466,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 2.247
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.4452,
+      "tuned": 2.628,
+      "gain_pct": 7.478,
+      "lo_pct": 6.871,
+      "hi_pct": 8.094,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 7.477
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8172,
+      "tuned": 2.8788,
+      "gain_pct": 2.187,
+      "lo_pct": 1.824,
+      "hi_pct": 2.561,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 2.186
+     }
+    }
+   },
+   "eval_checking": {
+    "primary": {
+     "rollouts": 398,
+     "stock": 2.6909,
+     "tuned": 2.7616,
+     "gain_pct": 2.626,
+     "lo_pct": 2.36,
+     "hi_pct": 2.9
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 199,
+      "stock": 2.7561,
+      "tuned": 2.8372,
+      "gain_pct": 2.942,
+      "lo_pct": 2.535,
+      "hi_pct": 3.391
+     },
+     "mesh-default": {
+      "rollouts": 199,
+      "stock": 2.6257,
+      "tuned": 2.686,
+      "gain_pct": 2.294,
+      "lo_pct": 1.938,
+      "hi_pct": 2.636
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.4452,
+      "tuned": 2.628,
+      "gain_pct": 7.478,
+      "lo_pct": 6.871,
+      "hi_pct": 8.094
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8172,
+      "tuned": 2.8788,
+      "gain_pct": 2.187,
+      "lo_pct": 1.824,
+      "hi_pct": 2.561
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 199,
+      "stock": 2.6979,
+      "tuned": 2.7636,
+      "gain_pct": 2.437,
+      "lo_pct": 2.138,
+      "hi_pct": 2.73,
+      "stock_at": 0.4,
+      "tuned_at": 0.5,
+      "rules": [
+       "C@0.4",
+       "C@0.5"
+      ],
+      "rule_alone_pct": 2.749,
+      "together_pct": 5.251
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.4452,
+      "tuned": 2.628,
+      "gain_pct": 7.478,
+      "lo_pct": 6.871,
+      "hi_pct": 8.094,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 7.477
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8172,
+      "tuned": 2.8788,
+      "gain_pct": 2.187,
+      "lo_pct": 1.824,
+      "hi_pct": 2.561,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 2.186
+     }
+    }
+   },
+   "transfer": {
+    "primary": {
+     "rollouts": 400,
+     "stock": 2.6743,
+     "tuned": 2.7274,
+     "gain_pct": 1.986,
+     "lo_pct": 1.646,
+     "hi_pct": 2.306
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 200,
+      "stock": 2.7517,
+      "tuned": 2.8101,
+      "gain_pct": 2.123,
+      "lo_pct": 1.64,
+      "hi_pct": 2.629
+     },
+     "mesh-default": {
+      "rollouts": 200,
+      "stock": 2.5969,
+      "tuned": 2.6447,
+      "gain_pct": 1.841,
+      "lo_pct": 1.37,
+      "hi_pct": 2.277
+     },
+     "thinking": {
+      "rollouts": 70,
+      "stock": 2.5309,
+      "tuned": 2.7652,
+      "gain_pct": 9.257,
+      "lo_pct": 8.043,
+      "hi_pct": 10.717
+     },
+     "card-instruct": {
+      "rollouts": 74,
+      "stock": 2.6853,
+      "tuned": 2.7512,
+      "gain_pct": 2.453,
+      "lo_pct": 1.539,
+      "hi_pct": 3.367
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 200,
+      "stock": 2.6778,
+      "tuned": 2.7354,
+      "gain_pct": 2.151,
+      "lo_pct": 1.838,
+      "hi_pct": 2.432,
+      "stock_at": 0.4,
+      "tuned_at": 0.5,
+      "rules": [
+       "C@0.4",
+       "C@0.5"
+      ],
+      "rule_alone_pct": 3.114,
+      "together_pct": 5.332
+     },
+     "thinking": {
+      "rollouts": 70,
+      "stock": 2.5309,
+      "tuned": 2.7652,
+      "gain_pct": 9.257,
+      "lo_pct": 8.043,
+      "hi_pct": 10.717,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.0,
+      "together_pct": 9.257
+     },
+     "card-instruct": {
+      "rollouts": 74,
+      "stock": 2.6853,
+      "tuned": 2.7512,
+      "gain_pct": 2.453,
+      "lo_pct": 1.539,
+      "hi_pct": 3.367,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 2.453
+     }
+    }
+   }
+  },
+  "d2_over_d1": {
+   "eval_all": {
+    "primary": {
+     "rollouts": 1198,
+     "stock": 2.7558,
+     "tuned": 2.7672,
+     "gain_pct": 0.416,
+     "lo_pct": 0.3,
+     "hi_pct": 0.528
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 599,
+      "stock": 2.8467,
+      "tuned": 2.8582,
+      "gain_pct": 0.405,
+      "lo_pct": 0.249,
+      "hi_pct": 0.566
+     },
+     "mesh-default": {
+      "rollouts": 599,
+      "stock": 2.6649,
+      "tuned": 2.6763,
+      "gain_pct": 0.428,
+      "lo_pct": 0.269,
+      "hi_pct": 0.588
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5878,
+      "tuned": 2.5931,
+      "gain_pct": 0.203,
+      "lo_pct": 0.003,
+      "hi_pct": 0.41
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.85,
+      "tuned": 2.8627,
+      "gain_pct": 0.446,
+      "lo_pct": 0.182,
+      "hi_pct": 0.716
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 599,
+      "stock": 2.6649,
+      "tuned": 2.6763,
+      "gain_pct": 0.428,
+      "lo_pct": 0.269,
+      "hi_pct": 0.588,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 0.428
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5878,
+      "tuned": 2.5931,
+      "gain_pct": 0.203,
+      "lo_pct": 0.003,
+      "hi_pct": 0.41,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 0.204
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.85,
+      "tuned": 2.8627,
+      "gain_pct": 0.446,
+      "lo_pct": 0.182,
+      "hi_pct": 0.716,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 0.446
+     }
+    }
+   },
+   "eval_checking": {
+    "primary": {
+     "rollouts": 398,
+     "stock": 2.7346,
+     "tuned": 2.7453,
+     "gain_pct": 0.391,
+     "lo_pct": 0.195,
+     "hi_pct": 0.591
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 199,
+      "stock": 2.807,
+      "tuned": 2.8174,
+      "gain_pct": 0.37,
+      "lo_pct": 0.073,
+      "hi_pct": 0.649
+     },
+     "mesh-default": {
+      "rollouts": 199,
+      "stock": 2.6621,
+      "tuned": 2.6732,
+      "gain_pct": 0.414,
+      "lo_pct": 0.124,
+      "hi_pct": 0.706
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5878,
+      "tuned": 2.5931,
+      "gain_pct": 0.203,
+      "lo_pct": 0.003,
+      "hi_pct": 0.41
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.85,
+      "tuned": 2.8627,
+      "gain_pct": 0.446,
+      "lo_pct": 0.182,
+      "hi_pct": 0.716
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 199,
+      "stock": 2.6621,
+      "tuned": 2.6814,
+      "gain_pct": 0.724,
+      "lo_pct": 0.213,
+      "hi_pct": 1.219,
+      "stock_at": 0.0,
+      "tuned_at": 1.0,
+      "rules": [
+       "A",
+       "C"
+      ],
+      "rule_alone_pct": -0.002,
+      "together_pct": 0.723
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5878,
+      "tuned": 2.5931,
+      "gain_pct": 0.203,
+      "lo_pct": 0.003,
+      "hi_pct": 0.41,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 0.204
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.85,
+      "tuned": 2.8627,
+      "gain_pct": 0.446,
+      "lo_pct": 0.182,
+      "hi_pct": 0.716,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 0.446
+     }
+    }
+   },
+   "transfer": {
+    "primary": {
+     "rollouts": 400,
+     "stock": 2.6867,
+     "tuned": 2.7084,
+     "gain_pct": 0.811,
+     "lo_pct": 0.557,
+     "hi_pct": 1.078
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 200,
+      "stock": 2.761,
+      "tuned": 2.7881,
+      "gain_pct": 0.982,
+      "lo_pct": 0.617,
+      "hi_pct": 1.373
+     },
+     "mesh-default": {
+      "rollouts": 200,
+      "stock": 2.6123,
+      "tuned": 2.6288,
+      "gain_pct": 0.63,
+      "lo_pct": 0.305,
+      "hi_pct": 0.955
+     },
+     "thinking": {
+      "rollouts": 70,
+      "stock": 2.7032,
+      "tuned": 2.7149,
+      "gain_pct": 0.431,
+      "lo_pct": -0.037,
+      "hi_pct": 0.874
+     },
+     "card-instruct": {
+      "rollouts": 74,
+      "stock": 2.7024,
+      "tuned": 2.7311,
+      "gain_pct": 1.061,
+      "lo_pct": 0.42,
+      "hi_pct": 1.709
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 200,
+      "stock": 2.6123,
+      "tuned": 2.6702,
+      "gain_pct": 2.216,
+      "lo_pct": 1.824,
+      "hi_pct": 2.641,
+      "stock_at": 0.0,
+      "tuned_at": 1.0,
+      "rules": [
+       "A",
+       "C"
+      ],
+      "rule_alone_pct": -0.002,
+      "together_pct": 2.214
+     },
+     "thinking": {
+      "rollouts": 70,
+      "stock": 2.7032,
+      "tuned": 2.7149,
+      "gain_pct": 0.431,
+      "lo_pct": -0.037,
+      "hi_pct": 0.874,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.0,
+      "together_pct": 0.432
+     },
+     "card-instruct": {
+      "rollouts": 74,
+      "stock": 2.7024,
+      "tuned": 2.7311,
+      "gain_pct": 1.061,
+      "lo_pct": 0.42,
+      "hi_pct": 1.709,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 1.062
+     }
+    }
+   }
+  },
+  "d3_over_d2": {
+   "eval_all": {
+    "primary": {
+     "rollouts": 1198,
+     "stock": 2.7672,
+     "tuned": 2.7836,
+     "gain_pct": 0.594,
+     "lo_pct": 0.479,
+     "hi_pct": 0.711
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 599,
+      "stock": 2.8583,
+      "tuned": 2.8768,
+      "gain_pct": 0.648,
+      "lo_pct": 0.481,
+      "hi_pct": 0.819
+     },
+     "mesh-default": {
+      "rollouts": 599,
+      "stock": 2.6761,
+      "tuned": 2.6905,
+      "gain_pct": 0.537,
+      "lo_pct": 0.388,
+      "hi_pct": 0.687
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5933,
+      "tuned": 2.628,
+      "gain_pct": 1.339,
+      "lo_pct": 1.112,
+      "hi_pct": 1.567
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8626,
+      "tuned": 2.8788,
+      "gain_pct": 0.569,
+      "lo_pct": 0.28,
+      "hi_pct": 0.829
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 599,
+      "stock": 2.6761,
+      "tuned": 2.6905,
+      "gain_pct": 0.537,
+      "lo_pct": 0.388,
+      "hi_pct": 0.687,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 0.537
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5933,
+      "tuned": 2.628,
+      "gain_pct": 1.339,
+      "lo_pct": 1.112,
+      "hi_pct": 1.567,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 1.338
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8626,
+      "tuned": 2.8788,
+      "gain_pct": 0.569,
+      "lo_pct": 0.28,
+      "hi_pct": 0.829,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.002,
+      "together_pct": 0.567
+     }
+    }
+   },
+   "eval_checking": {
+    "primary": {
+     "rollouts": 398,
+     "stock": 2.7452,
+     "tuned": 2.7616,
+     "gain_pct": 0.598,
+     "lo_pct": 0.409,
+     "hi_pct": 0.796
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 199,
+      "stock": 2.8176,
+      "tuned": 2.8372,
+      "gain_pct": 0.696,
+      "lo_pct": 0.395,
+      "hi_pct": 1.004
+     },
+     "mesh-default": {
+      "rollouts": 199,
+      "stock": 2.6727,
+      "tuned": 2.686,
+      "gain_pct": 0.495,
+      "lo_pct": 0.23,
+      "hi_pct": 0.775
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5933,
+      "tuned": 2.628,
+      "gain_pct": 1.339,
+      "lo_pct": 1.112,
+      "hi_pct": 1.567
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8626,
+      "tuned": 2.8788,
+      "gain_pct": 0.569,
+      "lo_pct": 0.28,
+      "hi_pct": 0.829
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 199,
+      "stock": 2.7467,
+      "tuned": 2.7636,
+      "gain_pct": 0.617,
+      "lo_pct": 0.442,
+      "hi_pct": 0.794,
+      "stock_at": 0.6,
+      "tuned_at": 0.5,
+      "rules": [
+       "C@0.6",
+       "C@0.5"
+      ],
+      "rule_alone_pct": 2.767,
+      "together_pct": 3.399
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5933,
+      "tuned": 2.628,
+      "gain_pct": 1.339,
+      "lo_pct": 1.112,
+      "hi_pct": 1.567,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 1.338
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.8626,
+      "tuned": 2.8788,
+      "gain_pct": 0.569,
+      "lo_pct": 0.28,
+      "hi_pct": 0.829,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.002,
+      "together_pct": 0.567
+     }
+    }
+   },
+   "transfer": {
+    "primary": {
+     "rollouts": 400,
+     "stock": 2.7089,
+     "tuned": 2.7274,
+     "gain_pct": 0.684,
+     "lo_pct": 0.401,
+     "hi_pct": 0.955
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 200,
+      "stock": 2.7881,
+      "tuned": 2.8101,
+      "gain_pct": 0.79,
+      "lo_pct": 0.392,
+      "hi_pct": 1.196
+     },
+     "mesh-default": {
+      "rollouts": 200,
+      "stock": 2.6297,
+      "tuned": 2.6447,
+      "gain_pct": 0.573,
+      "lo_pct": 0.219,
+      "hi_pct": 0.934
+     },
+     "thinking": {
+      "rollouts": 70,
+      "stock": 2.7154,
+      "tuned": 2.7652,
+      "gain_pct": 1.834,
+      "lo_pct": 1.245,
+      "hi_pct": 2.42
+     },
+     "card-instruct": {
+      "rollouts": 74,
+      "stock": 2.7302,
+      "tuned": 2.7512,
+      "gain_pct": 0.768,
+      "lo_pct": 0.092,
+      "hi_pct": 1.497
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 200,
+      "stock": 2.7209,
+      "tuned": 2.7354,
+      "gain_pct": 0.532,
+      "lo_pct": 0.353,
+      "hi_pct": 0.712,
+      "stock_at": 0.6,
+      "tuned_at": 0.5,
+      "rules": [
+       "C@0.6",
+       "C@0.5"
+      ],
+      "rule_alone_pct": 3.469,
+      "together_pct": 4.02
+     },
+     "thinking": {
+      "rollouts": 70,
+      "stock": 2.7154,
+      "tuned": 2.7652,
+      "gain_pct": 1.834,
+      "lo_pct": 1.245,
+      "hi_pct": 2.42,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 1.835
+     },
+     "card-instruct": {
+      "rollouts": 74,
+      "stock": 2.7302,
+      "tuned": 2.7512,
+      "gain_pct": 0.768,
+      "lo_pct": 0.092,
+      "hi_pct": 1.497,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.002,
+      "together_pct": 0.767
+     }
+    }
+   }
+  },
+  "d3_over_d1": {
+   "eval_all": {
+    "primary": {
+     "rollouts": 1198,
+     "stock": 2.7558,
+     "tuned": 2.7836,
+     "gain_pct": 1.011,
+     "lo_pct": 0.887,
+     "hi_pct": 1.143
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 599,
+      "stock": 2.8467,
+      "tuned": 2.8768,
+      "gain_pct": 1.058,
+      "lo_pct": 0.873,
+      "hi_pct": 1.239
+     },
+     "mesh-default": {
+      "rollouts": 599,
+      "stock": 2.6649,
+      "tuned": 2.6905,
+      "gain_pct": 0.961,
+      "lo_pct": 0.792,
+      "hi_pct": 1.136
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5878,
+      "tuned": 2.628,
+      "gain_pct": 1.553,
+      "lo_pct": 1.294,
+      "hi_pct": 1.822
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.85,
+      "tuned": 2.8788,
+      "gain_pct": 1.012,
+      "lo_pct": 0.726,
+      "hi_pct": 1.298
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 599,
+      "stock": 2.6649,
+      "tuned": 2.6905,
+      "gain_pct": 0.961,
+      "lo_pct": 0.792,
+      "hi_pct": 1.136,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.001,
+      "together_pct": 0.961
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5878,
+      "tuned": 2.628,
+      "gain_pct": 1.553,
+      "lo_pct": 1.294,
+      "hi_pct": 1.822,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 1.553
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.85,
+      "tuned": 2.8788,
+      "gain_pct": 1.012,
+      "lo_pct": 0.726,
+      "hi_pct": 1.298,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 1.011
+     }
+    }
+   },
+   "eval_checking": {
+    "primary": {
+     "rollouts": 398,
+     "stock": 2.7346,
+     "tuned": 2.7616,
+     "gain_pct": 0.987,
+     "lo_pct": 0.786,
+     "hi_pct": 1.196
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 199,
+      "stock": 2.807,
+      "tuned": 2.8372,
+      "gain_pct": 1.075,
+      "lo_pct": 0.77,
+      "hi_pct": 1.367
+     },
+     "mesh-default": {
+      "rollouts": 199,
+      "stock": 2.6621,
+      "tuned": 2.686,
+      "gain_pct": 0.895,
+      "lo_pct": 0.595,
+      "hi_pct": 1.179
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5878,
+      "tuned": 2.628,
+      "gain_pct": 1.553,
+      "lo_pct": 1.294,
+      "hi_pct": 1.822
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.85,
+      "tuned": 2.8788,
+      "gain_pct": 1.012,
+      "lo_pct": 0.726,
+      "hi_pct": 1.298
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 199,
+      "stock": 2.6621,
+      "tuned": 2.7636,
+      "gain_pct": 3.811,
+      "lo_pct": 3.397,
+      "hi_pct": 4.202,
+      "stock_at": 0.0,
+      "tuned_at": 0.5,
+      "rules": [
+       "A",
+       "C@0.5"
+      ],
+      "rule_alone_pct": -0.002,
+      "together_pct": 3.811
+     },
+     "thinking": {
+      "rollouts": 230,
+      "stock": 2.5878,
+      "tuned": 2.628,
+      "gain_pct": 1.553,
+      "lo_pct": 1.294,
+      "hi_pct": 1.822,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.001,
+      "together_pct": 1.553
+     },
+     "card-instruct": {
+      "rollouts": 226,
+      "stock": 2.85,
+      "tuned": 2.8788,
+      "gain_pct": 1.012,
+      "lo_pct": 0.726,
+      "hi_pct": 1.298,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 1.011
+     }
+    }
+   },
+   "transfer": {
+    "primary": {
+     "rollouts": 400,
+     "stock": 2.6867,
+     "tuned": 2.7274,
+     "gain_pct": 1.517,
+     "lo_pct": 1.199,
+     "hi_pct": 1.831
+    },
+    "profiles": {
+     "greedy": {
+      "rollouts": 200,
+      "stock": 2.761,
+      "tuned": 2.8101,
+      "gain_pct": 1.779,
+      "lo_pct": 1.31,
+      "hi_pct": 2.261
+     },
+     "mesh-default": {
+      "rollouts": 200,
+      "stock": 2.6123,
+      "tuned": 2.6447,
+      "gain_pct": 1.24,
+      "lo_pct": 0.827,
+      "hi_pct": 1.659
+     },
+     "thinking": {
+      "rollouts": 70,
+      "stock": 2.7032,
+      "tuned": 2.7652,
+      "gain_pct": 2.293,
+      "lo_pct": 1.699,
+      "hi_pct": 2.91
+     },
+     "card-instruct": {
+      "rollouts": 74,
+      "stock": 2.7024,
+      "tuned": 2.7512,
+      "gain_pct": 1.806,
+      "lo_pct": 0.956,
+      "hi_pct": 2.73
+     }
+    },
+    "rule_c": {
+     "mesh-default": {
+      "rollouts": 200,
+      "stock": 2.6123,
+      "tuned": 2.7354,
+      "gain_pct": 4.71,
+      "lo_pct": 4.358,
+      "hi_pct": 5.087,
+      "stock_at": 0.0,
+      "tuned_at": 0.5,
+      "rules": [
+       "A",
+       "C@0.5"
+      ],
+      "rule_alone_pct": -0.002,
+      "together_pct": 4.71
+     },
+     "thinking": {
+      "rollouts": 70,
+      "stock": 2.7032,
+      "tuned": 2.7652,
+      "gain_pct": 2.293,
+      "lo_pct": 1.699,
+      "hi_pct": 2.91,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": -0.0,
+      "together_pct": 2.293
+     },
+     "card-instruct": {
+      "rollouts": 74,
+      "stock": 2.7024,
+      "tuned": 2.7512,
+      "gain_pct": 1.806,
+      "lo_pct": 0.956,
+      "hi_pct": 2.73,
+      "stock_at": 0.0,
+      "tuned_at": 0.0,
+      "rules": [
+       "A",
+       "A"
+      ],
+      "rule_alone_pct": 0.0,
+      "together_pct": 1.806
+     }
+    }
+   }
+  }
+ },
+ "files": {},
+ "ring": {
+  "stock.float.test": {
+   "speed": 1.931,
+   "tokens_per_s": 20.41,
+   "gamma": [
+    4,
+    4
+   ]
+  },
+  "draft2.float.test": {
+   "speed": 1.952,
+   "tokens_per_s": 20.63,
+   "gamma": [
+    4,
+    4
+   ]
+  },
+  "draft3.float.test": {
+   "speed": 1.975,
+   "tokens_per_s": 20.87,
+   "gamma": [
+    4,
+    4
+   ]
+  },
+  "draft3.float.old_eval_all": {
+   "speed": 1.933,
+   "tokens_per_s": 20.42,
+   "gamma": [
+    4,
+    4
+   ]
+  }
+ }
+}

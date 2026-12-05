@@ -1,0 +1,440 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+  /* One column, top to bottom: the four drafts on the set they share, then one section per way of reading them. */
+  .dc { display: flex; flex-direction: column; gap: var(--cds-gap-xl); max-width: 1040px; margin: 0 auto; color: var(--color-fg); }
+  .dc-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .dc-lede { font-size: var(--cds-font-size-heading); line-height: 1.4; margin: 0; max-width: 66ch; text-wrap: pretty; }
+  .dc-meta { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; max-width: 90ch; line-height: 1.45; }
+  .dc-sec { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .dc-h { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; text-wrap: balance; }
+  .dc-p { margin: 0; max-width: 70ch; line-height: 1.5; }
+  .dc-note { margin: 0; max-width: 70ch; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.45; }
+  .dc-list { margin: 0; padding-left: 1.2em; max-width: 70ch; line-height: 1.5; }
+  .dc-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--cds-gap-md); }
+  .dc-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+  .dc-tile-k { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+  .dc-tile-v { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: 0; white-space: nowrap; }
+  .dc-tile-s { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; line-height: 1.4; }
+  .dc-row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: center; }
+  .dc-lab { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .dc-chart { position: relative; min-height: 160px; min-width: 0; }
+  .dc-chart svg { display: block; overflow: visible; }
+  .dc-chart text { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+  .dc-chart .dc-t-name { fill: var(--color-fg); }
+  .dc-chart .dc-grid { stroke: var(--cds-chart-grid); }
+  .dc-chart .dc-zero { stroke: var(--cds-chart-axis); }
+  .dc-tip { position: absolute; pointer-events: none; z-index: 2; max-width: 280px; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); line-height: 1.4; }
+  .dc-tip-k { color: var(--cds-text-secondary); }
+  .dc-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; padding: 0; list-style: none; }
+  .dc-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+  .dc-scroll { overflow-x: auto; min-width: 0; }
+  .dc-table { border-collapse: collapse; width: 100%; min-width: 680px; font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+  .dc-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .dc-table td { padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .dc-table .dc-r { text-align: right; white-space: nowrap; }
+  .dc-wide { min-width: 980px; }
+  .dc-wide td { white-space: nowrap; }
+  .dc-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+  .dc-pill-holds { color: var(--color-ok); border-color: var(--color-ok); }
+  .dc-pill-fails { color: var(--color-bad); border-color: var(--color-bad); }
+  .dc-err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+</style>
+
+<div class="dc">
+  <header class="dc-sec" id="top">
+    <h1 class="dc-title">Stock, draft-1, draft-2 and draft-3 compared</h1>
+    <p class="dc-lede">On the new test set, 24 kinds of text, draft-1 yields
+      <b class="dc-num" data-draw="v" data-source="gains" data-field="d1" data-where="key=test.primary">—</b>
+      more tokens per pass than the stock draft, draft-2
+      <b class="dc-num" data-draw="v" data-source="gains" data-field="d2" data-where="key=test.primary">—</b>
+      and draft-3
+      <b class="dc-num" data-draw="v" data-source="gains" data-field="d3" data-where="key=test.primary">—</b>.
+      On flash-1's transfer set, a kind of text none of them trained on, they yield
+      <b class="dc-num" data-draw="v" data-source="gains" data-field="d1" data-where="key=old_transfer.primary">—</b>,
+      <b class="dc-num" data-draw="v" data-source="gains" data-field="d2" data-where="key=old_transfer.primary">—</b> and
+      <b class="dc-num" data-draw="v" data-source="gains" data-field="d3" data-where="key=old_transfer.primary">—</b>.</p>
+    <p class="dc-meta">Draft-1 is the checkpoint pilot flash-1 chose (27 November 2026), draft-2 is flash-2's lk-served
+      checkpoint (29 November) and draft-3 is flash-3's final draft (4 December). The stock draft is Qwen3.5-0.8B as published.
+      A draft is scored by tokens per pass at 4 drafted tokens: the mean of greedy text under rule G and the mesh's default
+      sampler under rule A, against the stock draft on the same rollouts. Brackets are 95% intervals from resampling rollouts.
+      Draft-1 had been read on flash-1's sets only: on 5 December it was replayed over flash-3's sets and exported, on
+      this Mac, so that every set and every file kind has all three.</p>
+  </header>
+
+  <section class="dc-tiles" id="drafts-tiles" aria-label="The four drafts on the new test set">
+    <div class="dc-tile" id="tile-stock">
+      <p class="dc-tile-k"><span class="dc-key" data-draw="key" data-i="3"></span>Stock draft</p>
+      <p class="dc-tile-v" data-draw="v" data-fmt="tau" data-source="gains" data-field="stock_tau" data-where="key=test.primary">—</p>
+      <p class="dc-tile-s">tokens per pass on the new test set, and
+        <span class="dc-num" data-draw="v" data-fmt="tau" data-source="gains" data-field="stock_tau" data-where="key=old_transfer.primary">—</span>
+        on flash-1's transfer set. Every gain is over it.</p>
+    </div>
+    <div class="dc-tile" id="tile-d1">
+      <p class="dc-tile-k"><span class="dc-key" data-draw="key" data-i="0"></span>Draft-1, flash-1:
+        <span class="dc-num" data-draw="v" data-fmt="m" data-source="drafts" data-field="train_tokens" data-where="key=draft1">—</span> tokens of
+        <span class="dc-num" data-draw="v" data-fmt="num" data-source="drafts" data-field="kinds" data-where="key=draft1">—</span> kinds</p>
+      <p class="dc-tile-v" data-draw="v" data-source="gains" data-field="d1" data-where="key=test.primary">—</p>
+      <p class="dc-tile-s">on the new test set, 95% interval
+        <span class="dc-num" data-draw="v" data-source="gains" data-field="d1_lo" data-where="key=test.primary">—</span> to
+        <span class="dc-num" data-draw="v" data-source="gains" data-field="d1_hi" data-where="key=test.primary">—</span>.
+        On flash-1's transfer set: <span class="dc-num" data-draw="v" data-source="gains" data-field="d1" data-where="key=old_transfer.primary">—</span>.</p>
+    </div>
+    <div class="dc-tile" id="tile-d2">
+      <p class="dc-tile-k"><span class="dc-key" data-draw="key" data-i="1"></span>Draft-2, flash-2:
+        <span class="dc-num" data-draw="v" data-fmt="m" data-source="drafts" data-field="train_tokens" data-where="key=draft2">—</span> tokens of
+        <span class="dc-num" data-draw="v" data-fmt="num" data-source="drafts" data-field="kinds" data-where="key=draft2">—</span> kinds</p>
+      <p class="dc-tile-v" data-draw="v" data-source="gains" data-field="d2" data-where="key=test.primary">—</p>
+      <p class="dc-tile-s">on the new test set, 95% interval
+        <span class="dc-num" data-draw="v" data-source="gains" data-field="d2_lo" data-where="key=test.primary">—</span> to
+        <span class="dc-num" data-draw="v" data-source="gains" data-field="d2_hi" data-where="key=test.primary">—</span>.
+        On flash-1's transfer set: <span class="dc-num" data-draw="v" data-source="gains" data-field="d2" data-where="key=old_transfer.primary">—</span>.</p>
+    </div>
+    <div class="dc-tile" id="tile-d3">
+      <p class="dc-tile-k"><span class="dc-key" data-draw="key" data-i="2"></span>Draft-3, flash-3:
+        <span class="dc-num" data-draw="v" data-fmt="m" data-source="drafts" data-field="train_tokens" data-where="key=draft3">—</span> tokens of
+        <span class="dc-num" data-draw="v" data-fmt="num" data-source="drafts" data-field="kinds" data-where="key=draft3">—</span> kinds</p>
+      <p class="dc-tile-v" data-draw="v" data-source="gains" data-field="d3" data-where="key=test.primary">—</p>
+      <p class="dc-tile-s">on the new test set, 95% interval
+        <span class="dc-num" data-draw="v" data-source="gains" data-field="d3_lo" data-where="key=test.primary">—</span> to
+        <span class="dc-num" data-draw="v" data-source="gains" data-field="d3_hi" data-where="key=test.primary">—</span>.
+        On flash-1's transfer set: <span class="dc-num" data-draw="v" data-source="gains" data-field="d3" data-where="key=old_transfer.primary">—</span>.</p>
+    </div>
+  </section>
+
+  <section class="dc-sec" id="gains">
+    <h2 class="dc-h">Each draft over the stock draft, set by set</h2>
+    <div class="dc-row">
+      <label class="dc-lab" for="dc-measure">Measure</label>
+      <select class="dash-select dc-sel" id="dc-measure" data-redraw="gains">
+        <option value="primary">Rules G and A</option>
+        <option value="greedy">Greedy text, rule G</option>
+        <option value="default">Default sampler, rule A</option>
+        <option value="card">Card sampler, rule A</option>
+        <option value="thinking">Thinking text, rule A</option>
+      </select>
+    </div>
+    <ul class="dc-legend" aria-label="Series">
+      <li data-series="d1"><span class="dc-key" data-draw="key" data-i="0"></span>Draft-1</li>
+      <li data-series="d2"><span class="dc-key" data-draw="key" data-i="1"></span>Draft-2</li>
+      <li data-series="d3"><span class="dc-key" data-draw="key" data-i="2"></span>Draft-3</li>
+    </ul>
+    <div class="dc-chart dash-skeleton" id="chart-gains" data-draw="gains" data-source="gains"></div>
+    <p class="dc-note">A row holds the three drafts on the same rollouts. Flash-1's eval is read twice: over all of it,
+      as flash-1 and flash-2 read their own drafts, and over the half that chose no checkpoint for any draft, as flash-3
+      did. Card-sampler and thinking rollouts never chose a checkpoint, so they are under the checking half alone.
+      The gate asks for +10% on flash-1's eval and +5% on its transfer set.</p>
+  </section>
+
+  <section class="dc-sec" id="steps">
+    <h2 class="dc-h">What each step added</h2>
+    <p class="dc-p">Draft-2 over draft-1 is the recipe on the same text:
+      <b class="dc-num" data-draw="v" data-source="steps" data-field="gain" data-where="key=d2.test">—</b> on the new test set and
+      <b class="dc-num" data-draw="v" data-source="steps" data-field="gain" data-where="key=d2.old_transfer">—</b> on flash-1's transfer set.
+      Draft-3 over draft-2 is ten times the text over four times the kinds:
+      <b class="dc-num" data-draw="v" data-source="steps" data-field="gain" data-where="key=d3.test">—</b> and
+      <b class="dc-num" data-draw="v" data-source="steps" data-field="gain" data-where="key=d3.old_transfer">—</b>.
+      Draft-3 over draft-1, both steps at once:
+      <b class="dc-num" data-draw="v" data-source="steps" data-field="gain" data-where="key=d31.test">—</b> and
+      <b class="dc-num" data-draw="v" data-source="steps" data-field="gain" data-where="key=d31.old_transfer">—</b>.</p>
+    <div class="dc-row">
+      <label class="dc-lab" for="dc-steps">Read on</label>
+      <select class="dash-select dc-sel" id="dc-steps" data-redraw="steps">
+        <option value="test">New test set</option>
+        <option value="new_eval">New eval, checking half</option>
+        <option value="new_transfer">New transfer set</option>
+        <option value="old_transfer">Flash-1's transfer set</option>
+        <option value="old_eval_all">Flash-1's eval, all of it</option>
+        <option value="old_eval">Flash-1's eval, checking half</option>
+      </select>
+    </div>
+    <div class="dc-scroll">
+      <table class="dc-table" data-source="steps" data-row-key="key">
+        <thead><tr>
+          <th data-field="step_name">One draft over another</th>
+          <th class="dc-r" data-field="rollouts">Rollouts</th>
+          <th class="dc-r" data-field="gain">Rules G and A</th><th class="dc-r" data-field="gain_lo">from</th><th class="dc-r" data-field="gain_hi">to</th>
+          <th class="dc-r" data-field="thinking">Thinking text, rule A</th><th class="dc-r" data-field="thinking_lo">from</th><th class="dc-r" data-field="thinking_hi">to</th>
+        </tr></thead>
+        <tbody data-draw="steps"></tbody>
+      </table>
+    </div>
+    <p class="dc-note">Both drafts of a row on the same rollouts, one against the other. Thinking text is read on its own
+      rollouts of the same set.</p>
+  </section>
+
+  <section class="dc-sec" id="kinds">
+    <h2 class="dc-h">Where draft-3 pulls ahead: by kind of text</h2>
+    <p class="dc-p">Draft-1 and draft-2 trained on the same six kinds of text, and draft-3 on those six and eighteen
+      more.</p>
+    <ul class="dc-legend" aria-label="Series">
+      <li data-series="d1"><span class="dc-key" data-draw="key" data-i="0"></span>Draft-1</li>
+      <li data-series="d2"><span class="dc-key" data-draw="key" data-i="1"></span>Draft-2</li>
+      <li data-series="d3"><span class="dc-key" data-draw="key" data-i="2"></span>Draft-3</li>
+    </ul>
+    <div class="dc-chart dash-skeleton" id="chart-kinds" data-draw="kinds" data-source="kinds"></div>
+    <p class="dc-note">Over the stock draft, rules G and A, on the new test set and the checking half of the new eval together.
+      The eighteen new kinds come first, ordered by how far draft-3 leads draft-2; the six kinds all three trained on follow.
+      A kind has 20 to 82 rollouts, so its interval is wide.</p>
+  </section>
+
+  <section class="dc-sec" id="files">
+    <h2 class="dc-h">As the file the mesh would load</h2>
+    <p class="dc-p">The mesh loads a 4-bit file. Exported the way today's file was made, draft-3 is
+      <b class="dc-num" data-draw="v" data-source="files" data-field="d3" data-where="key=Q4_K_M-mix.test">—</b>
+      above the file the mesh loads today on the new test set, draft-2
+      <b class="dc-num" data-draw="v" data-source="files" data-field="d2" data-where="key=Q4_K_M-mix.test">—</b>, draft-1
+      <b class="dc-num" data-draw="v" data-source="files" data-field="d1" data-where="key=Q4_K_M-mix.test">—</b>
+      and the stock draft exported the same way
+      <b class="dc-num" data-draw="v" data-source="files" data-field="stock" data-where="key=Q4_K_M-mix.test">—</b>.</p>
+    <div class="dc-row">
+      <label class="dc-lab" for="dc-files">Read on</label>
+      <select class="dash-select dc-sel" id="dc-files" data-redraw="files">
+        <option value="test">New test set</option>
+        <option value="old_eval">Flash-1's eval, checking half</option>
+        <option value="old_transfer">Flash-1's transfer set</option>
+      </select>
+    </div>
+    <ul class="dc-legend" aria-label="Series">
+      <li data-series="stock"><span class="dc-key" data-draw="key" data-i="3"></span>Stock draft</li>
+      <li data-series="d1"><span class="dc-key" data-draw="key" data-i="0"></span>Draft-1</li>
+      <li data-series="d2"><span class="dc-key" data-draw="key" data-i="1"></span>Draft-2</li>
+      <li data-series="d3"><span class="dc-key" data-draw="key" data-i="2"></span>Draft-3</li>
+    </ul>
+    <div class="dc-chart dash-skeleton" id="chart-files" data-draw="files" data-source="files"></div>
+    <p class="dc-note">Tokens per pass over bartowski's Q4_K_M of the stock draft, the file the mesh loads today, each file
+      run through llama.cpp at the mesh's pinned tag. Float32 is the weights in PyTorch: today's 4-bit file is about a
+      point under them, so every draft reads higher here than over the stock draft's own weights.</p>
+  </section>
+
+  <section class="dc-sec" id="rule">
+    <h2 class="dc-h">With rule C, against today's mesh</h2>
+    <p class="dc-p">Rule C lets the draft sample at a temperature of its own, and needs a change in the mesh. On the new
+      test set's default sampler the rule alone, with the stock draft, yields
+      <b class="dc-num" data-draw="v" data-source="rule" data-field="alone" data-where="key=test.default">—</b>
+      more than the stock draft under rule A; with draft-1 it is
+      <b class="dc-num" data-draw="v" data-source="rule" data-field="d1" data-where="key=test.default">—</b>, with draft-2
+      <b class="dc-num" data-draw="v" data-source="rule" data-field="d2" data-where="key=test.default">—</b>
+      and with draft-3
+      <b class="dc-num" data-draw="v" data-source="rule" data-field="d3" data-where="key=test.default">—</b>.</p>
+    <div class="dc-row">
+      <label class="dc-lab" for="dc-rule">Text</label>
+      <select class="dash-select dc-sel" id="dc-rule" data-redraw="rule">
+        <option value="default">Default sampler</option>
+        <option value="thinking">Thinking text</option>
+      </select>
+    </div>
+    <ul class="dc-legend" aria-label="Series">
+      <li data-series="alone"><span class="dc-key" data-draw="key" data-i="3"></span>Stock draft and rule C</li>
+      <li data-series="d1"><span class="dc-key" data-draw="key" data-i="0"></span>Draft-1 and rule C</li>
+      <li data-series="d2"><span class="dc-key" data-draw="key" data-i="1"></span>Draft-2 and rule C</li>
+      <li data-series="d3"><span class="dc-key" data-draw="key" data-i="2"></span>Draft-3 and rule C</li>
+    </ul>
+    <div class="dc-chart dash-skeleton" id="chart-rule" data-draw="rule" data-source="rule"></div>
+    <p class="dc-note">Each draft at its best temperature, chosen on the selection rollouts and read on the others.
+      Flash-1's selection rollouts hold no thinking text, so on flash-1's sets thinking text is read at the temperatures
+      chosen on the new eval.</p>
+  </section>
+
+  <section class="dc-sec" id="ring">
+    <h2 class="dc-h">Speed projected on the ring</h2>
+    <p class="dc-p">No draft has run on a ring. These are flash-1's measured ring times with each draft's tokens per pass,
+      at 4 drafted tokens. As 4-bit files on the new test set, today's file projects to
+      <b class="dc-num" data-draw="v" data-fmt="x" data-source="ring" data-field="speed" data-where="key=today.today.test">—</b>
+      the no-draft speed, draft-1 to
+      <b class="dc-num" data-draw="v" data-fmt="x" data-source="ring" data-field="speed" data-where="key=draft1.q4.test">—</b>, draft-2 to
+      <b class="dc-num" data-draw="v" data-fmt="x" data-source="ring" data-field="speed" data-where="key=draft2.q4.test">—</b>
+      and draft-3 to
+      <b class="dc-num" data-draw="v" data-fmt="x" data-source="ring" data-field="speed" data-where="key=draft3.q4.test">—</b>.</p>
+    <div class="dc-scroll">
+      <table class="dc-table" data-source="ring" data-row-key="key">
+        <thead><tr>
+          <th data-field="draft_name">Draft</th><th data-field="form">As</th><th data-field="set_name">Read on</th>
+          <th class="dc-r" data-field="speed">Against no draft</th><th class="dc-r" data-field="tokens_per_s">Tokens a second</th>
+        </tr></thead>
+        <tbody data-draw="ring"></tbody>
+      </table>
+    </div>
+    <p class="dc-note">The mean of greedy text under rule G and the default sampler under rule A. A 4-bit file is about a
+      point under its float weights, so the two blocks are not on one footing. The gate asks for 1.2× the no-draft
+      speed, and every row passes it.</p>
+  </section>
+
+  <section class="dc-sec" id="drafts">
+    <h2 class="dc-h">What each draft is</h2>
+    <div class="dc-scroll">
+      <table class="dc-table dc-wide" data-source="drafts" data-row-key="key">
+        <thead><tr>
+          <th data-field="name">Draft</th><th data-field="run">Run</th><th data-field="checkpoint">Checkpoint</th>
+          <th class="dc-r" data-field="train_tokens">Train tokens</th><th class="dc-r" data-field="kinds">Kinds</th>
+          <th data-field="loss">Loss</th><th class="dc-r" data-field="lr">Rate</th><th class="dc-r" data-field="steps">Steps</th>
+          <th class="dc-r" data-field="passes">Passes</th><th data-field="embedding">Embedding table</th>
+          <th class="dc-r" data-field="run_usd">Run, rented</th>
+        </tr></thead>
+        <tbody data-draw="drafts"></tbody>
+      </table>
+    </div>
+    <p class="dc-note">A run's rented time is the whole pilot and not the one draft: flash-1 paid for a teacher, a ring and a
+      trainer, flash-2 for one trainer over fourteen configurations with nothing recorded, flash-3 for a teacher and two
+      trainers over eight arms. Draft-1 is step 120 of a run of 180, and draft-2 step 950 of 952.</p>
+    <h3 class="dc-h" id="gate-h">The gate, G3 (a)</h3>
+    <div class="dc-scroll">
+      <table class="dc-table" data-source="drafts" data-row-key="key">
+        <thead><tr>
+          <th data-field="name">Draft</th><th class="dc-r" data-field="g3a_eval_all">Flash-1's eval, all of it</th>
+          <th class="dc-r" data-field="g3a_eval">Flash-1's eval, checking half</th>
+          <th class="dc-r" data-field="g3a_transfer">Flash-1's transfer set</th><th data-field="g3a_asks">It asks for</th><th data-field="g3a">Verdict</th>
+        </tr></thead>
+        <tbody data-draw="gate"></tbody>
+      </table>
+    </div>
+    <p class="dc-note">Over the stock draft under rules G and A. Flash-1 and flash-2 read the gate on all of the eval and
+      flash-3 on its checking half; flash-2's own figure was for the checkpoint its sweep chose, not for draft-2. The
+      other half of the gate, 1.2× the no-draft speed, holds for every draft (above).</p>
+  </section>
+
+  <section class="dc-sec" id="not-measured">
+    <h2 class="dc-h">Not measured</h2>
+    <p class="dc-p">Any draft in a consumer of the mesh, or on a ring: every speed here is a projection from replayed
+      tokens per pass and flash-1's ring times.</p>
+  </section>
+</div>
+
+<script>
+  // a signed figure to two places; one that rounds to zero has no sign
+  const sgn = (x) => { const r = Math.abs(x).toFixed(2); return (r === '0.00' ? '' : x < 0 ? '−' : '+') + r; };
+  const F = {
+    pct: (x) => sgn(x) + '%',
+    x: (x) => x.toFixed(2) + '×',
+    tau: (x) => x.toFixed(2),
+    m: (x) => (x / 1e6).toFixed(1) + 'M',
+    num: (x) => d3.format(',')(x),
+    usd: (x) => '$' + x.toFixed(2),
+    lr: (x) => d3.format('.0e')(x),
+    text: (x) => String(x),
+  };
+  const ok = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+  const rowOf = (el) => {
+    const rows = ok(el.dataset.source);
+    if (!rows) return null;
+    const w = el.dataset.where || '', i = w.indexOf('=');
+    return rows.find((r) => String(r[w.slice(0, i)]) === decodeURIComponent(w.slice(i + 1)));
+  };
+  // every figure in a sentence or a tile: one cell of one row
+  dash.draw('v', (el) => {
+    el.classList.toggle('dash-skeleton', dash.data(el.dataset.source).status === 'loading');
+    const r = rowOf(el), x = r ? r[el.dataset.field] : null;
+    el.textContent = x == null ? '—' : F[el.dataset.fmt || 'pct'](x);
+  });
+  dash.draw('key', (el) => { el.style.background = dash.colors[+el.dataset.i % dash.colors.length]; });
+  document.querySelectorAll('.dc-sel').forEach((s) => s.addEventListener('change', () => s.dataset.redraw.split(' ').forEach((n) => dash.draw(n))));
+  const pick = (id, fallback) => { const s = document.getElementById(id); return s ? s.value : fallback; };
+  // a series: its column, its color, and the name its legend gives it in the chart's own section
+  const COLOR = {d1: 0, d2: 1, d3: 2, stock: 3, alone: 3};
+  const named = (el) => { const n = {}; const s = el.closest('section'); if (s) s.querySelectorAll('[data-series]').forEach((li) => { n[li.dataset.series] = li.textContent.trim(); }); return n; };
+  const items = (el, r, cols) => { const n = named(el); return cols.filter((k) => r[k] != null).map((k) => ({name: n[k] || k, x: r[k], lo: r[k + '_lo'], hi: r[k + '_hi'], color: COLOR[k]})); };
+
+  // a chart's box: emptied, with its state; returns null when there is nothing to draw
+  function box(el, id) {
+    const st = dash.data(id).status;
+    el.classList.toggle('dash-skeleton', st === 'loading');
+    el.replaceChildren();
+    if (st === 'error') { const p = document.createElement('p'); p.className = 'dc-err'; p.textContent = 'This chart’s data did not load.'; el.append(p); return null; }
+    return st === 'ok' ? el.clientWidth || 600 : null;
+  }
+  function tip(el) {
+    const t = document.createElement('div');
+    t.className = 'dc-tip'; t.hidden = true; el.append(t);
+    return {
+      show(event, lines) {
+        t.replaceChildren(...lines.map(([k, v]) => { const d = document.createElement('div'); const a = document.createElement('span'); a.className = 'dc-tip-k'; a.textContent = k ? k + ' ' : ''; d.append(a, v); return d; }));
+        t.hidden = false;
+        const b = el.getBoundingClientRect(), x = event.clientX - b.left, y = event.clientY - b.top;
+        t.style.left = Math.max(0, Math.min(x + 12, el.clientWidth - t.offsetWidth)) + 'px';
+        t.style.top = Math.max(0, y - t.offsetHeight - 10) + 'px';
+      },
+      hide() { t.hidden = true; },
+    };
+  }
+  const span = (g) => F.pct(g.x) + (g.lo == null ? '' : ' [' + sgn(g.lo).replace('+', '') + ', ' + sgn(g.hi).replace('+', '') + ']');
+
+  // rows of dots with their intervals on one scale: a line for each series of a row, its value printed at the right
+  function dots(el, W, rows, o) {
+    rows = rows.filter((r) => r.items.length);
+    if (!rows.length) { el.textContent = 'Nothing was read this way.'; return; }
+    const stack = W < 560, per = 15, left = stack ? 20 : Math.min(o.left, W * 0.36), right = stack ? 64 : 172;
+    const all = rows.flatMap((r) => r.items), height = (r) => r.items.length * per + 10 + (stack ? 16 : 0);
+    const x = d3.scaleLinear([Math.min(0, d3.min(all, (d) => d.lo ?? d.x)), Math.max(0, d3.max(all, (d) => d.hi ?? d.x))], [left, Math.max(left + 60, W - right)]).nice();
+    const H = 22 + d3.sum(rows, height) + 4, room = Math.max(2, Math.floor((x.range()[1] - left) / 64));
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', o.aria);
+    const tt = tip(el);
+    for (const t of x.ticks(room)) {
+      svg.append('line').attr('class', t === 0 ? 'dc-zero' : 'dc-grid').attr('x1', x(t)).attr('x2', x(t)).attr('y1', 18).attr('y2', H - 4);
+      svg.append('text').attr('x', x(t)).attr('y', 12).attr('text-anchor', 'middle').text((t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t) + '%');
+    }
+    let y0 = 22;
+    for (const r of rows) {
+      const h = height(r), g = svg.append('g'), top = y0 + (stack ? 16 : 0) + 5;
+      g.append('text').attr('class', 'dc-t-name').attr('x', stack ? 4 : 0).attr('y', stack ? y0 + 12 : y0 + h / 2 + 4).text(r.label);
+      r.items.forEach((d, j) => {
+        const y = top + per * j + per / 2, c = dash.colors[d.color % dash.colors.length];
+        if (d.lo != null) g.append('line').attr('x1', x(d.lo)).attr('x2', x(d.hi)).attr('y1', y).attr('y2', y).style('stroke', c).attr('stroke-width', 2).attr('stroke-linecap', 'round');
+        g.append('circle').attr('cx', x(d.x)).attr('cy', y).attr('r', 4.5).style('fill', c).style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
+        g.append('text').attr('x', W - right + 10).attr('y', y + 4).text(stack ? F.pct(d.x) : span(d));
+      });
+      g.append('rect').attr('x', 0).attr('y', y0).attr('width', W).attr('height', h).style('fill', 'transparent')
+        .on('pointermove', (event) => tt.show(event, [['', r.label + (r.note ? ', ' + r.note : '')], ...r.items.map((d) => [d.name, span(d)])]))
+        .on('pointerleave', tt.hide);
+      y0 += h;
+    }
+  }
+
+  dash.draw('gains', (el) => {
+    const W = box(el, 'gains'); if (!W) return;
+    const m = pick('dc-measure', 'primary');
+    dots(el, W, ok('gains').filter((r) => r.measure === m).map((r) => ({label: r.set_name, note: r.rollouts + ' rollouts, the stock draft at ' + F.tau(r.stock_tau),
+      items: items(el, r, ['d1', 'd2', 'd3'])})), {aria: 'Each draft’s tokens per pass over the stock draft, set by set, with 95% intervals', left: 215});
+  });
+
+  dash.draw('kinds', (el) => {
+    const W = box(el, 'kinds'); if (!W) return;
+    const rows = [...ok('kinds')].sort((a, b) => (a.group === 'old six') - (b.group === 'old six') || b.step - a.step);
+    dots(el, W, rows.map((r) => ({label: r.source.replace(/_/g, ' ') + (r.group === 'old six' ? ' (all three)' : ''), note: r.rollouts + ' rollouts, draft-3 over draft-2 ' + span({x: r.step, lo: r.step_lo, hi: r.step_hi}),
+      items: items(el, r, ['d1', 'd2', 'd3'])})), {aria: 'Each draft over the stock draft by kind of text', left: 190});
+  });
+
+  dash.draw('files', (el) => {
+    const W = box(el, 'files'); if (!W) return;
+    const s = pick('dc-files', 'test');
+    dots(el, W, ok('files').filter((r) => r.set === s).map((r) => ({label: r.file_name, note: (r.mb ? r.mb + ' MB, ' : '') + r.rollouts + ' rollouts',
+      items: items(el, r, ['stock', 'd1', 'd2', 'd3'])})), {aria: 'Each draft as a file, tokens per pass over the file the mesh loads today', left: 215});
+  });
+
+  dash.draw('rule', (el) => {
+    const W = box(el, 'rule'); if (!W) return;
+    const p = pick('dc-rule', 'default');
+    dots(el, W, ok('rule').filter((r) => r.profile === p && r.alone != null).map((r) => ({label: r.set_name, note: r.rollouts + ' rollouts',
+      items: items(el, r, ['alone', 'd1', 'd2', 'd3'])})), {aria: 'Rule C with each draft, tokens per pass over the stock draft under rule A', left: 215});
+  });
+
+  // tables: one row of cells for each row of data, in the columns the head names
+  function tbody(name, cells, id = name, keep = () => true) {
+    dash.draw(name, (tb) => {
+      tb.replaceChildren(...(ok(id) || []).filter(keep).map((r) => {
+        const tr = document.createElement('tr'); tr.dataset.key = r.key;
+        tr.append(...cells.map(([field, fmt, cls]) => { const td = document.createElement('td'); if (cls) td.className = cls;
+          const x = r[field];
+          if (field === 'g3a' && x) { const s = document.createElement('span'); s.className = 'dc-pill dc-pill-' + (x === 'holds' ? 'holds' : 'fails'); s.textContent = x; td.append(s); }
+          else td.textContent = x == null ? '' : typeof x === 'number' && fmt ? F[fmt](x) : String(x);
+          return td; }));
+        return tr; }));
+    });
+  }
+  tbody('steps', [['step_name'], ['rollouts', 'num', 'dc-r'], ['gain', 'pct', 'dc-r'], ['gain_lo', 'pct', 'dc-r'], ['gain_hi', 'pct', 'dc-r'],
+    ['thinking', 'pct', 'dc-r'], ['thinking_lo', 'pct', 'dc-r'], ['thinking_hi', 'pct', 'dc-r']], 'steps', (r) => r.set === pick('dc-steps', 'test'));
+  tbody('ring', [['draft_name'], ['form'], ['set_name'], ['speed', 'x', 'dc-r'], ['tokens_per_s', 'tau', 'dc-r']]);
+  tbody('drafts', [['name'], ['run'], ['checkpoint'], ['train_tokens', 'm', 'dc-r'], ['kinds', 'num', 'dc-r'], ['loss'], ['lr', 'lr', 'dc-r'], ['steps', 'num', 'dc-r'],
+    ['passes', 'num', 'dc-r'], ['embedding'], ['run_usd', 'usd', 'dc-r']]);
+  tbody('gate', [['name'], ['g3a_eval_all', 'pct', 'dc-r'], ['g3a_eval', 'pct', 'dc-r'], ['g3a_transfer', 'pct', 'dc-r'], ['g3a_asks'], ['g3a']], 'drafts', (r) => r.g3a != null);
+</script>
